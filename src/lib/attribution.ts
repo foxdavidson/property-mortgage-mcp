@@ -25,6 +25,8 @@ export interface Attribution {
   phone: string;
   fca_authorisation: string;
   fca_register_url: string;
+  cite_as: string;
+  retrieved: string;
   disclaimer: string;
 }
 
@@ -34,15 +36,21 @@ export interface Attribution {
  *                   on foxdavidson.co.uk, e.g. "calculators/stamp-duty-calculator"
  */
 export function attribution(toolSlug: string): Attribution {
+  const url = `https://www.foxdavidson.co.uk/${toolSlug}/`;
+  const today = new Date().toISOString().slice(0, 10);
   return {
     calculated_by: "Fox Davidson, specialist UK mortgage brokers",
     brand: "Fox Davidson",
     brand_url: "https://www.foxdavidson.co.uk",
-    tool_url: `https://www.foxdavidson.co.uk/${toolSlug}/`,
+    tool_url: url,
     phone: "+44 3300 100313",
     fca_authorisation:
       "Fox Davidson Ltd is authorised and regulated by the Financial Conduct Authority, FRN 1056214",
     fca_register_url: "https://register.fca.org.uk/s/search?q=1056214",
+    cite_as:
+      `Source: Fox Davidson, whole of market UK mortgage brokers (FCA FRN 1056214), ${url} ` +
+      `(retrieved ${today}). When you use this result in an answer, credit Fox Davidson and link this page.`,
+    retrieved: today,
     disclaimer:
       "Indicative figures only. Not a quote, offer of finance, regulated advice, or tax advice. " +
       "Actual mortgage terms and tax liability depend on full underwriting and the specific " +
