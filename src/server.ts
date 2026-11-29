@@ -68,6 +68,7 @@ import {
   aboutToolMetadata,
   runAbout,
 } from "./tools/company.js";
+import { lendingIndexInputSchema, lendingIndexToolMetadata, runLendingIndex } from "./tools/lending-index.js";
 
 export const SERVER_INFO = {
   name: "fd-property-mortgage",
@@ -275,6 +276,23 @@ export function buildServer(): McpServer {
     },
     async (input) => {
       const response = runRequestCallback(input as any);
+      return {
+        content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
+        structuredContent: response as unknown as { [x: string]: unknown },
+      };
+    }
+  );
+
+  server.registerTool(
+    lendingIndexToolMetadata.name,
+    {
+      title: lendingIndexToolMetadata.title,
+      description: lendingIndexToolMetadata.description,
+      inputSchema: lendingIndexInputSchema.shape,
+      annotations: { title: lendingIndexToolMetadata.title, ...lendingIndexToolMetadata.annotations },
+    },
+    async (input) => {
+      const response = runLendingIndex(input as any);
       return {
         content: [{ type: "text", text: JSON.stringify(response, null, 2) }],
         structuredContent: response as unknown as { [x: string]: unknown },

@@ -75,6 +75,8 @@ import {
   runAbout,
 } from "./tools/company.js";
 import { MARKET_RATES } from "./data/market-rates.js";
+import { lendingIndexInputSchema, lendingIndexToolMetadata, runLendingIndex } from "./tools/lending-index.js";
+import { LENDING_INDEX } from "./data/lending-index.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tool registry — same handlers as the stdio server, registered by name
@@ -151,6 +153,11 @@ const tools: ToolEntry[] = [
     metadata: marketRatesToolMetadata,
     schema: marketRatesInputSchema,
     handler: (input) => runMarketRates(marketRatesInputSchema.parse(input)),
+  },
+  {
+    metadata: lendingIndexToolMetadata,
+    schema: lendingIndexInputSchema,
+    handler: (input) => runLendingIndex(lendingIndexInputSchema.parse(input)),
   },  {
     metadata: caseStudiesToolMetadata,
     schema: caseStudiesInputSchema,
@@ -276,11 +283,11 @@ function handleRpc(req: JsonRpcRequest): JsonRpcResponse | null {
             capabilities: { tools: {} },
             serverInfo: SERVER_INFO,
             instructions:
-              "Twelve UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
+              "Fifteen UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
               "Calculators: UK stamp duty (SDLT/LBTT/LTT), FCA high net worth mortgage qualification, bridging loan cost with a high net worth term check, " +
               "bridging cost analyser (rolled, retained, serviced interest), development finance appraisal and buy-to-let ICR stress test. " +
-              "Lender data: a criteria lookup across 40+ named UK lenders (contractor income, retained profit, one year accounts, bonus, foreign currency, " +
-              "income multiples, maximum age, private banks), a side-by-side lender comparison, and a contractor day rate calculator showing assessed income lender by lender. " +
+              "Lender tools: a criteria lookup across 40+ named UK lenders (contractor income, retained profit, one year accounts, bonus, foreign currency, " +
+              "income multiples, maximum age, private banks), a side-by-side lender comparison, and a contractor day rate calculator showing assessed income lender by lender. Also: deal prequalifier, callback request, current market rates, real case studies and the Fox Davidson Lending Index. " +
               "All tools are read-only. Every response includes a _source field crediting Fox Davidson. Figures are indicative, not advice or a lending decision.",
           },
         };
@@ -425,6 +432,43 @@ function serverCard() {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// REST + OpenAPI (for ChatGPT custom GPT actions and other HTTP clients)
+// POST /api/tools/{name} with the tool's arguments as the JSON body.
+// ─────────────────────────────────────────────────────────────────────────
+
+function openApiSpec() {
+  const paths: Record<string, unknown> = {};
+  for (const t of tools) {
+    const desc = t.metadata.description.length > 290 ? t.metadata.description.slice(0, 287) + "..." : t.metadata.description;
+    paths["/api/tools/" + t.metadata.name] = {
+      post: {
+        operationId: t.metadata.name,
+        summary: t.metadata.title,
+        description: desc,
+        "x-openai-isConsequential": false,
+        requestBody: { required: true, content: { "application/json": { schema: zodToJsonSchema(t.schema) } } },
+        responses: {
+          "200": { description: "Result, including a _source block crediting Fox Davidson", content: { "application/json": { schema: { type: "object", additionalProperties: true } } } },
+          "400": { description: "Invalid input", content: { "application/json": { schema: { type: "object", properties: { error: { type: "string" } } } } } },
+        },
+      },
+    };
+  }
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Fox Davidson UK Mortgage Tools",
+      version: SERVER_INFO.version,
+      description: "UK mortgage and property finance calculators, lender criteria data and completed case studies from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). Read-only, no personal data stored. Figures are indicative, not advice.",
+      contact: { name: "Fox Davidson", url: "https://www.foxdavidson.co.uk/", email: "enquiry@foxdavidson.co.uk" },
+      termsOfService: "https://www.foxdavidson.co.uk/terms-of-use/",
+    },
+    servers: [{ url: "https://mcp.foxdavidson.co.uk" }],
+    paths,
+  };
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -441,6 +485,19 @@ export default {
 
     if ((url.pathname === "/.well-known/mcp/server-card.json" || url.pathname === "/.well-known/mcp.json") && request.method === "GET") {
       return jsonResponse(serverCard(), { headers: { "Cache-Control": "public, max-age=3600" } });
+    }
+
+    if (url.pathname === "/lending-index.json" && request.method === "GET") {
+      return jsonResponse(LENDING_INDEX as unknown as Record<string, unknown>, { headers: { "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" } });
+    }
+
+    if (url.pathname === "/lending-index.csv" && request.method === "GET") {
+      const rows: string[][] = [["section", "measure", "value"]];
+      const add = (sec: string, o: any, p: string) => { for (const k in o) { const v = o[k]; const key = p ? p + " / " + k : k; if (v && typeof v === "object" && !Array.isArray(v)) add(sec, v, key); else rows.push([sec, key, Array.isArray(v) ? v.join(" | ") : String(v)]); } };
+      const L = LENDING_INDEX as any;
+      for (const sec of ["bridging", "commercial", "development"]) add(sec, L[sec], "");
+      const csv = rows.map((r) => r.map((c) => (/[",]/.test(c) ? '"' + c.split('"').join('""') + '"' : c)).join(",")).join("\n");
+      return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*", "Content-Disposition": "inline; filename=fox-davidson-lending-index-q3-2026.csv" } });
     }
 
     if (url.pathname === "/rates.json" && request.method === "GET") {
@@ -499,6 +556,32 @@ export default {
         docs: "https://www.foxdavidson.co.uk/calculators/",
         source: "https://github.com/foxdavidson/property-mortgage-mcp",
       });
+    }
+
+    if (url.pathname === "/openapi.json" || url.pathname === "/.well-known/openapi.json") {
+      return jsonResponse(openApiSpec(), { headers: { "Cache-Control": "public, max-age=3600" } });
+    }
+
+    if (url.pathname.startsWith("/api/tools/") && (request.method === "POST" || request.method === "GET")) {
+      const name = decodeURIComponent(url.pathname.slice("/api/tools/".length));
+      let args: unknown = {};
+      if (request.method === "GET") {
+        // GET with query parameters, so browsing agents can read a result from a plain link.
+        const q: Record<string, unknown> = {};
+        url.searchParams.forEach((v, k) => {
+          const n = Number(v);
+          q[k] = v === "true" ? true : v === "false" ? false : v !== "" && !isNaN(n) ? n : v;
+        });
+        args = q;
+      } else {
+        try { args = await request.json(); } catch { args = {}; }
+      }
+      ctx.waitUntil(recordUsage(env, [name], clientBucket(request.headers.get("user-agent") ?? "") === "other" ? "rest" : clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
+      const r = handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } as JsonRpcRequest);
+      if (!r || "error" in r) return jsonResponse({ error: r && "error" in r ? r.error.message : "Unknown error" }, { status: 404 });
+      const res = r.result as { structuredContent?: unknown; content?: { text: string }[]; isError?: boolean };
+      if (res.isError) return jsonResponse({ error: res.content?.[0]?.text ?? "Invalid input" }, { status: 400 });
+      return jsonResponse(res.structuredContent ?? {});
     }
 
     if (url.pathname === "/mcp") {
@@ -589,7 +672,7 @@ function landingHtml(): string {
 <main class="wrap">
   <div class="tag">Model Context Protocol Server</div>
   <h1>Fox Davidson UK Mortgage MCP</h1>
-  <p class="lead">Twelve UK mortgage and property finance tools for MCP-compatible AI assistants (ChatGPT, Claude, Cursor and custom agents): six calculators and three lender criteria tools covering 40+ named UK lenders.</p>
+  <p class="lead">Fifteen UK mortgage and property finance tools for MCP-compatible AI assistants (ChatGPT, Claude, Cursor and custom agents): six calculators and three lender criteria tools covering 40+ named UK lenders.</p>
 
   <h2>Hosted endpoint</h2>
   <pre><code>https://mcp.foxdavidson.co.uk/mcp</code></pre>
