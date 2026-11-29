@@ -33,7 +33,7 @@ export const CASE_STUDIES: CaseStudy[] = [
  {
   "title": "Regulated Bridge for Main Residence Refurbishment in Brockley, London",
   "url": "https://www.foxdavidson.co.uk/case-studies/regulated-bridge-main-residence-refurbishment-brockley/",
-  "date": "2026-10-14",
+  "date": "2026-10-26",
   "location": "Brockley, London",
   "loan": "£1,400,000",
   "loan_gbp": 1400000,
@@ -44,7 +44,7 @@ export const CASE_STUDIES: CaseStudy[] = [
  {
   "title": "Care Home Share Purchase Mortgage in Newport, Isle of Wight",
   "url": "https://www.foxdavidson.co.uk/case-studies/care-home-share-purchase-mortgage-isle-of-wight/",
-  "date": "2026-10-28",
+  "date": "2026-10-27",
   "location": "Newport, Isle of Wight",
   "loan": "£894,000",
   "loan_gbp": 894000,
@@ -55,7 +55,7 @@ export const CASE_STUDIES: CaseStudy[] = [
  {
   "title": "Regulated Bridge for a Main Residence Purchase in Midsomer Norton, Somerset",
   "url": "https://www.foxdavidson.co.uk/case-studies/regulated-bridge-main-residence-midsomer-norton/",
-  "date": "2026-11-12",
+  "date": "2026-09-30",
   "location": "Midsomer Norton, Somerset",
   "loan": "£676,083",
   "loan_gbp": 676083,
@@ -66,7 +66,7 @@ export const CASE_STUDIES: CaseStudy[] = [
  {
   "title": "Regulated Bridge for Main Residence Refurbishment in Reading",
   "url": "https://www.foxdavidson.co.uk/case-studies/regulated-bridge-main-residence-refurbishment-reading/",
-  "date": "2026-05-20",
+  "date": "2026-04-28",
   "location": "Caversham, Reading",
   "loan": "£800,000",
   "loan_gbp": 800000,
@@ -77,7 +77,7 @@ export const CASE_STUDIES: CaseStudy[] = [
  {
   "title": "HNW Regulated Bridge Over 18 Months in East Sheen and Fulham, London",
   "url": "https://www.foxdavidson.co.uk/case-studies/hnw-regulated-bridge-18-months-east-sheen-fulham/",
-  "date": "2026-07-16",
+  "date": "2026-09-05",
   "location": "East Sheen and Fulham, London",
   "loan": "£1,214,000",
   "loan_gbp": 1214000,
@@ -149,17 +149,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   "loan_gbp": 1500000,
   "ltv": "",
   "product": "12-month regulated refurbishment bridging loan, rolled-up interest, staged works drawdowns",
-  "sector": "bridging"
- },
- {
-  "title": "£880,000 Inheritance Tax Bridging Loan to Unlock Probate on a £3.2m Oxfordshire Estate",
-  "url": "https://www.foxdavidson.co.uk/case-studies/inheritance-tax-bridging-loan-oxfordshire/",
-  "date": "2026-10-07",
-  "location": "Oxfordshire",
-  "loan": "£880,000",
-  "loan_gbp": 880000,
-  "ltv": "",
-  "product": "9-month regulated inheritance tax bridging loan, rolled-up interest, paid direct to HMRC",
   "sector": "bridging"
  },
  {
@@ -710,17 +699,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   "loan_gbp": 380000,
   "ltv": "",
   "product": "Short Lease Purchase and Extension",
-  "sector": "bridging"
- },
- {
-  "title": "Regulated Bridging Loan Probate Property",
-  "url": "https://www.foxdavidson.co.uk/case-studies/regulated-bridging-loan-probate-property/",
-  "date": "2026-03-11",
-  "location": "Hampshire",
-  "loan": "£580,000",
-  "loan_gbp": 580000,
-  "ltv": "",
-  "product": "Probate Property Purchase",
   "sector": "bridging"
  },
  {
