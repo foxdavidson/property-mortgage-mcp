@@ -214,8 +214,8 @@ export const contractorInputSchema = z.object({
     .max(8)
     .optional()
     .describe(
-      "Optional income multiple for the indicative borrowing figure. If omitted, uses 5.5x where assessed " +
-        "income is GBP 60,000 or more and 4.5x below that, in line with what Fox Davidson secures for clients."
+      "Optional income multiple for the indicative borrowing figure. If omitted, uses 5.5x for higher " +
+        "assessed incomes and 4.5x otherwise, in line with what Fox Davidson secures for clients."
     ),
 });
 export type ContractorInput = z.infer<typeof contractorInputSchema>;

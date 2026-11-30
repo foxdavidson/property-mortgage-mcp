@@ -198,6 +198,13 @@ function runHnwTest(d: Normalised): HnwTest {
   };
 }
 
+const ROLL_UP =
+  " Where income cannot carry monthly interest, Fox Davidson also arranges a high net worth interest " +
+  "roll-up mortgage through a UK building society: GBP 1m to GBP 12.5m on homes and buy-to-lets in England " +
+  "and Wales, terms up to 10 years, no monthly payments, interest rolled up to 65% of value by the end of " +
+  "the term, repaid from a sale, investments or pension money. Not equity release. Details and calculator: " +
+  "https://www.foxdavidson.co.uk/large-mortgages/high-net-worth-mortgage-broker-uk/#interest-roll-up-mortgage";
+
 function routingForApplicant(t: HnwTest): string {
   if (t.primary_led_qualification) {
     return (
@@ -208,7 +215,8 @@ function routingForApplicant(t: HnwTest): string {
       "to high net worth residential lending. UK private banks lending against asset position " +
       "include " +
       PRIVATE_BANK_LIST +
-      ". Fox Davidson arranges large and high net worth mortgages from GBP 1,000,000 on this route."
+      ". Fox Davidson arranges large and high net worth mortgages from GBP 1,000,000 on this route." +
+      ROLL_UP
     );
   }
   if (t.income_pass && t.net_assets_pass) {
@@ -217,7 +225,8 @@ function routingForApplicant(t: HnwTest): string {
       "residential mortgage routes including UK private bank lending, specialist HNW lenders, and " +
       "individual affordability assessment. UK private banks that lend to high net worth clients include " +
       PRIVATE_BANK_LIST +
-      "."
+      "." +
+      ROLL_UP
     );
   }
   if (t.income_pass) {
@@ -226,8 +235,7 @@ function routingForApplicant(t: HnwTest): string {
       "mortgage rules rather than on a fixed income multiple. UK private banks that lend to high net " +
       "worth clients include " +
       PRIVATE_BANK_LIST +
-      ". Fox Davidson secures 5.5 to 6.5 times income, sometimes higher, for clients earning over " +
-      "GBP 60,000."
+      ". Fox Davidson secures 5.5 to 6.5 times income, sometimes higher, for higher earners."
     );
   }
   if (t.net_assets_pass) {
@@ -236,13 +244,14 @@ function routingForApplicant(t: HnwTest): string {
       "wealth position rather than current earned income alone. UK private banks lending against " +
       "asset position include " +
       PRIVATE_BANK_LIST +
-      "."
+      "." +
+      ROLL_UP
     );
   }
   return (
     "Does not currently meet either limb of the FCA high net worth test. Standard MCOB 11.6 " +
     "affordability rules apply. May still access enhanced income multiples through high street and specialist " +
-    "lenders (5.5x to 6.5x available to high earners on GBP 60,000 to GBP 150,000 income through " +
+    "lenders (5.5x to 6.5x available to higher earners through " +
     "professional schemes) without needing to meet the full HNW test."
   );
 }

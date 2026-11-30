@@ -143,13 +143,15 @@ const ABOUT = {
     bridging: "Regulated and unregulated bridging from £250,000",
     commercial: "Commercial, semi-commercial and owner-occupier mortgages from £250,000",
     development: "Development finance, development exit and construction finance from £250,000",
-    income_multiples: "Typically 5.5 to 6.5 times income for clients earning £60,000 or more",
+    income_multiples: "Typically 4.5 to 5 times income, and 5.5 to 6.5 times for higher earners, sometimes more",
     scotland: "Bridging, commercial and development finance in Scotland from £1m (mainland, main cities)",
     not_covered: "Northern Ireland",
   },
   fees: {
-    residential_and_buy_to_let: "£495 broker fee",
-    bridging_and_commercial: "No broker fee where the lender pays Fox Davidson",
+    residential_and_buy_to_let: "£495 broker fee, whatever the size of the loan",
+    complex_cases: "Up to 0.5% of the loan on complex cases, such as a high net worth interest roll-up mortgage, confirmed in writing before you apply",
+    bridging_and_commercial: "No broker fee on bridging loans, bridge to let, commercial or semi-commercial mortgages (Fox Davidson is a fee-free broker for these)",
+    fee_schedule_url: "https://www.foxdavidson.co.uk/mortgages/mortgage-broker-fees/",
     development_finance: "Fee of up to 1% of the loan only where the lender pays no commission",
   },
   offices: [
