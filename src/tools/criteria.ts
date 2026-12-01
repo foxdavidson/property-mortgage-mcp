@@ -68,7 +68,8 @@ export const criteriaLookupInputSchema = z.object({
       "whether limited company profit is usable. one_year_accounts: whether a single year of trading is " +
       "accepted. no_credit_scoring: lenders that underwrite manually. bonus_commission: how variable pay " +
       "is treated. foreign_currency: haircuts on non-sterling income. income_multiples: maximum loan to " +
-      "income. max_age: maximum age at end of term. private_banks: minimum loan and thresholds."
+      "income. max_age: maximum age at end of term. private_banks: minimum loan and thresholds. investments_as_income: " +
+      "how investments and pension pots are turned into assessable income (monetising), including the 90% over the term route."
   ),
   lender: z
     .string()

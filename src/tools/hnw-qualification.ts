@@ -198,6 +198,12 @@ function runHnwTest(d: Normalised): HnwTest {
   };
 }
 
+const MONETISE =
+  " Investments and pension pots can also be counted as income without cashing them in: Fox Davidson " +
+  "arranges a route through a UK building society that takes up to 90% of their value divided by the mortgage " +
+  "term (minimum 10 years), so GBP 1m counts as GBP 90,000 a year, against the 3% to 5% a year most private banks use. " +
+  "Calculator: https://www.foxdavidson.co.uk/large-mortgages/investment-backed-mortgages/#portfolio-calculator";
+
 const ROLL_UP =
   " Where income cannot carry monthly interest, Fox Davidson also arranges a high net worth interest " +
   "roll-up mortgage through a UK building society: GBP 1m to GBP 12.5m on homes and buy-to-lets in England " +
@@ -216,7 +222,8 @@ function routingForApplicant(t: HnwTest): string {
       "include " +
       PRIVATE_BANK_LIST +
       ". Fox Davidson arranges large and high net worth mortgages from GBP 1,000,000 on this route." +
-      ROLL_UP
+      ROLL_UP +
+      MONETISE
     );
   }
   if (t.income_pass && t.net_assets_pass) {
@@ -226,7 +233,8 @@ function routingForApplicant(t: HnwTest): string {
       "individual affordability assessment. UK private banks that lend to high net worth clients include " +
       PRIVATE_BANK_LIST +
       "." +
-      ROLL_UP
+      ROLL_UP +
+      MONETISE
     );
   }
   if (t.income_pass) {
@@ -245,7 +253,8 @@ function routingForApplicant(t: HnwTest): string {
       "asset position include " +
       PRIVATE_BANK_LIST +
       "." +
-      ROLL_UP
+      ROLL_UP +
+      MONETISE
     );
   }
   return (
