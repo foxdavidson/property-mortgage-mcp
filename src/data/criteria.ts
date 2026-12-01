@@ -626,6 +626,42 @@ export const CRITERIA: Record<string, CriteriaBlock> = {
         "detail": "No minimum income. 75% LTV standard, 85% on the standard plus matrix. All cases manually underwritten. Accepts undrawn profits, RSUs and vested shares, directors loan repayments. Maximum four applicants. England, Wales and Scotland"
       }
     ]
+  },
+  "investments_as_income": {
+    "question": "How do lenders turn investments and pension pots into assessable income?",
+    "columns": [
+      "lender",
+      "method",
+      "how_counted",
+      "pensions"
+    ],
+    "rows": [
+      {
+        "lender": "UK building society arranged through Fox Davidson (lender not named)",
+        "method": "Depletion over the mortgage term",
+        "how_counted": "Up to 90% of investments and pension pots divided by the mortgage term, minimum 10 years. GBP 1m over 10 years counts as GBP 90,000 a year; GBP 100,000 counts as GBP 9,000 a year",
+        "pensions": "Pension pots counted",
+        "detail": "Published in the lender's later-life lending criteria. Investments stay invested; nothing is cashed in or charged. Ask Fox Davidson which lender and whether your case fits"
+      },
+      {
+        "lender": "Other building societies used by Fox Davidson",
+        "method": "Depletion over the term",
+        "how_counted": "About 50% of the value divided by the term (Fox Davidson case experience)",
+        "pensions": "Varies by lender"
+      },
+      {
+        "lender": "Private banks (typical)",
+        "method": "Assumed drawdown",
+        "how_counted": "3% to 5% of the eligible portfolio a year; GBP 1m counts as GBP 30,000 to GBP 50,000",
+        "pensions": "Usually excluded, as are ISAs"
+      },
+      {
+        "lender": "Furness",
+        "method": "Assumed drawdown",
+        "how_counted": "Published case (June 2026) applying 5% to GBP 1.4m of non-cash assets, giving GBP 70,142 of assessable income",
+        "pensions": "Not stated"
+      }
+    ]
   }
 };
 
@@ -639,4 +675,5 @@ export const CRITERIA_TOPICS = [
   "income_multiples",
   "max_age",
   "private_banks",
+  "investments_as_income",
 ] as const;
