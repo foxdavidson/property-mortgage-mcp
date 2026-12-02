@@ -207,39 +207,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   "sector": "development"
  },
  {
-  "title": "£2.3m Below Market Value Bridging for a 14-Unit MUFB in London",
-  "url": "https://www.foxdavidson.co.uk/case-studies/2-3m-below-market-value-bridging-for-a-14-unit-mufb-in-london/",
-  "date": "2026-09-07",
-  "location": "London",
-  "loan": "£2,070,000",
-  "loan_gbp": 2070000,
-  "ltv": "",
-  "product": "Below Market Value Bridging",
-  "sector": "bridging"
- },
- {
-  "title": "£12.2m Below Market Value Bridging for a Midlands Residential Portfolio",
-  "url": "https://www.foxdavidson.co.uk/case-studies/12-2m-below-market-value-bridging-for-a-midlands-residential-portfolio/",
-  "date": "2026-09-07",
-  "location": "Midlands",
-  "loan": "£10,980,000",
-  "loan_gbp": 10980000,
-  "ltv": "",
-  "product": "Below Market Value Bridging",
-  "sector": "bridging"
- },
- {
-  "title": "£1.6m Below Market Value Bridging for a Bristol Warehouse",
-  "url": "https://www.foxdavidson.co.uk/case-studies/1-6m-below-market-value-bridging-for-a-bristol-warehouse/",
-  "date": "2026-09-07",
-  "location": "Bristol",
-  "loan": "£1,440,000",
-  "loan_gbp": 1440000,
-  "ltv": "",
-  "product": "Below Market Value Bridging",
-  "sector": "bridging"
- },
- {
   "title": "Moving Three Buy to Lets Into a Limited Company: £920k of SPV Lending, Swindon and Chippenham",
   "url": "https://www.foxdavidson.co.uk/case-studies/buy-to-let-limited-company-transfer-swindon-chippenham/",
   "date": "2026-08-20",
