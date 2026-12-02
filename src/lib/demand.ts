@@ -28,7 +28,23 @@ const MRATE_LABELS = ["<0.50", "0.50-0.64", "0.65-0.79", "0.80-0.94", "0.95-1.09
 
 const bool = (v: unknown) => v === true || v === "true";
 
-export function demandBands(tool: string, raw: unknown): Record<string, string> | null {
+const slug = (v: unknown): string => {
+  const s = String(v ?? "").toLowerCase();
+  let o = "";
+  for (const ch of s) {
+    if (o.length >= 24) break;
+    if ((ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9")) o += ch;
+    else if ((ch === " " || ch === "_" || ch === "-") && o && !o.endsWith("_")) o += "_";
+  }
+  return o || "blank";
+};
+
+type Bands = Record<string, string | string[]>;
+
+// `res` is the tool's own result and `failed` is true when the input was rejected,
+// so we can log what people ask for that we do not hold (lenders, topics, cases).
+export function demandBands(tool: string, raw: unknown, res?: unknown, failed?: boolean): Bands | null {
+  const r = ((res as { result?: Record<string, unknown> } | null)?.result ?? {}) as Record<string, unknown>;
   const a = (raw && typeof raw === "object" ? raw : {}) as Args;
   switch (tool) {
     case "uk_stamp_duty_calculator":
@@ -85,6 +101,45 @@ export function demandBands(tool: string, raw: unknown): Record<string, string> 
         rent: band(num(a.monthly_rent_gbp), [1500, 2500, 4000, 7500], ["<1.5k", "1.5k-2.5k", "2.5k-4k", "4k-7.5k", "7.5k+"]),
         ownership: String(a.ownership ?? "personal"),
       };
+    case "fd_lender_criteria_lookup": {
+      const o: Bands = { topic: slug(a.topic), lender: a.lender ? slug(a.lender) : "any" };
+      if (failed) o.miss_topic = slug(a.topic);
+      else if (num(r.rows_returned) === 0) o.miss_lender = slug(a.lender) + ":" + slug(a.topic).slice(0, 10);
+      return o;
+    }
+    case "fd_compare_lenders": {
+      const asked = Array.isArray(a.lenders) ? (a.lenders as unknown[]).slice(0, 8).map(slug) : [];
+      const o: Bands = { lender: asked };
+      const nh = (r.not_held ?? r.lenders_not_held ?? r.not_in_dataset) as unknown;
+      if (Array.isArray(nh)) o.miss_lender = nh.slice(0, 8).map(slug);
+      return o;
+    }
+    case "fd_case_studies": {
+      const o: Bands = { sector: slug(a.sector ?? "any") };
+      if (a.location) o.location = slug(a.location);
+      const n = Array.isArray(r.matches) ? (r.matches as unknown[]).length : -1;
+      o.results = n === 0 ? "none" : "some";
+      if (n === 0 && a.keyword) o.miss_keyword = slug(a.keyword);
+      if (n === 0 && a.location) o.miss_location = slug(a.location);
+      return o;
+    }
+    case "fd_deal_prequalifier": {
+      const loan = num(a.loan_amount_gbp);
+      const value = num(a.property_value_gbp);
+      return {
+        purpose: slug(a.purpose),
+        loan: band(loan, LOAN_EDGES, LOAN_LABELS),
+        ltv: band(loan && value ? (loan / value) * 100 : null, LTV_EDGES, LTV_LABELS),
+        location: slug(a.location ?? "england"),
+        in_scope: failed ? "invalid" : r.in_scope === false ? "no" : "yes",
+      };
+    }
+    case "fd_request_callback":
+      return { topic: slug(a.topic), loan: band(num(a.loan_amount_gbp) || null, LOAN_EDGES, LOAN_LABELS) };
+    case "fd_market_rates":
+      return { market: slug(a.market ?? "all") };
+    case "fd_contractor_day_rate":
+      return { day_rate: band(num(a.day_rate_gbp), [300, 500, 750, 1000], ["<300", "300-499", "500-749", "750-999", "1000+"]) };
     default:
       return null;
   }
@@ -94,14 +149,18 @@ export function demandBands(tool: string, raw: unknown): Record<string, string> 
 export function addDemand(
   rec: Record<string, Record<string, number>>,
   tool: string,
-  bands: Record<string, string>,
+  bands: Record<string, string | string[]>,
   client: string
 ): void {
   const t = (rec[tool] = rec[tool] ?? {});
   t._n = (t._n ?? 0) + 1;
   t["client=" + client] = (t["client=" + client] ?? 0) + 1;
   for (const [k, v] of Object.entries(bands)) {
-    const key = k + "=" + String(v).slice(0, 24);
-    t[key] = (t[key] ?? 0) + 1;
+    for (const one of Array.isArray(v) ? v : [v]) {
+      const key = k + "=" + String(one).slice(0, 36);
+      // Cap the record so free-text names (lenders, places) cannot grow it without limit.
+      if (t[key] === undefined && Object.keys(t).length >= 500) continue;
+      t[key] = (t[key] ?? 0) + 1;
+    }
   }
 }
