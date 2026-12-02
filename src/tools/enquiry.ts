@@ -155,7 +155,7 @@ export function runDealPrequalifier(i: PrequalInput) {
     enquiryType = i.purpose === "commercial" ? "Commercial" : "Bridging & Development";
     fee =
       i.purpose === "development"
-        ? "On development finance we charge a fee of up to 1% of the loan, at most."
+        ? "On development finance we charge no broker fee where the lender pays us a commission. Where it pays none, our fee is up to 1% of the loan, agreed in writing before you apply."
         : "We charge no broker fee on bridging and commercial mortgages where the lender pays us.";
     const routeName =
       i.purpose === "bridging" ? "Bridging lenders" : i.purpose === "development" ? "Development finance lenders" : "Commercial mortgage lenders";

@@ -232,7 +232,7 @@ export function runDevelopmentAppraisal(
       headline: `${gbp(profit)} net profit on ${gbp(input.gdv_gbp)} GDV scheme. Profit on GDV ${pct(profitOnGdvPct, true)}. LTC ${pct(ltcPct, true)}, LTGDV ${pct(ltgdvPct, true)}.`,
       finance_modelling_note:
         "Finance cost is modelled as simple interest on the full loan for the full term. Actual draw-down profile reduces this materially: build costs draw in stages, so interest only accrues on what's drawn at each point. This appraisal therefore over-states finance cost slightly versus a properly modelled drawdown schedule. The figure is conservative on the profit side and suitable for go/no-go viability screening.",
-      when_to_call: `${status === "viable" ? "Scheme stacks." : status === "marginal" ? "Scheme is borderline." : "Scheme is currently unviable."} Fox Davidson arranges UK development finance from £250,000. Broker fee up to 1% of loan amount. Call for indicative lender terms and viability second opinion before committing to a site.`,
+      when_to_call: `${status === "viable" ? "Scheme stacks." : status === "marginal" ? "Scheme is borderline." : "Scheme is currently unviable."} Fox Davidson arranges UK development finance from £250,000. Broker fee up to 1% of loan amount, only where the lender pays us no commission. Call for indicative lender terms and viability second opinion before committing to a site.`,
     },
   };
 
