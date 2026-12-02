@@ -13,6 +13,7 @@
  *   OPTIONS *     — CORS preflight
  */
 
+import { demandBands, addDemand } from "./lib/demand";
 import { z } from "zod";
 import {
   runStampDutyCalculator,
@@ -393,7 +394,8 @@ export interface Env {
 }
 
 // Usage counting: one KV record per day, counts per tool and per client
-// bucket. No personal data, no arguments, no IP addresses are stored.
+// bucket. No personal data, no exact arguments, no IP addresses are stored.
+// Calculator inputs are kept only as bands (see lib/demand.ts).
 function clientBucket(ua: string): string {
   const u = ua.toLowerCase();
   if (u.includes("openai") || u.includes("chatgpt")) return "openai";
@@ -402,10 +404,22 @@ function clientBucket(ua: string): string {
   return "other";
 }
 
-async function recordUsage(env: Env, names: string[], bucket: string): Promise<void> {
-  if (!env.USAGE || names.length === 0) return;
+async function recordUsage(env: Env, calls: { name: string; args?: unknown }[], bucket: string): Promise<void> {
+  // Count only real tools: directory probes call made-up names.
+  calls = calls.filter((c) => toolsByName.has(c.name));
+  if (!env.USAGE || calls.length === 0) return;
+  const names = calls.map((c) => c.name);
   const day = new Date().toISOString().slice(0, 10);
   const key = "d:" + day;
+  // Banded calculator inputs (demand data). No exact figures stored.
+  const dmKey = "dm:" + day;
+  const dm = ((await env.USAGE.get(dmKey, "json")) as Record<string, Record<string, number>> | null) ?? {};
+  let dmChanged = false;
+  for (const c of calls) {
+    const b = demandBands(c.name, c.args);
+    if (b) { addDemand(dm, c.name, b, bucket); dmChanged = true; }
+  }
+  if (dmChanged) await env.USAGE.put(dmKey, JSON.stringify(dm), { expirationTtl: 60 * 60 * 24 * 800 });
   const cur = ((await env.USAGE.get(key, "json")) as Record<string, Record<string, number>> | null) ?? {};
   for (const n of names) {
     cur[n] = cur[n] ?? {};
@@ -528,6 +542,64 @@ export default {
       return jsonResponse({ days, totals, by_client: byClient, daily: out });
     }
 
+    // Website calculator demand: the site sends BANDED values only (banding happens
+    // in the visitor's browser, exact figures never leave it). No cookies, no IP stored.
+    if (url.pathname === "/collect" && request.method === "POST") {
+      const origin = request.headers.get("origin") ?? "";
+      const okOrigin = origin === "https://www.foxdavidson.co.uk" || origin === "https://foxdavidson.co.uk";
+      const cors = { "Access-Control-Allow-Origin": okOrigin ? origin : "https://www.foxdavidson.co.uk", "Vary": "Origin" };
+      if (!okOrigin || !env.USAGE) return new Response(null, { status: 204, headers: cors });
+      let body: { c?: unknown; f?: unknown } = {};
+      try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return new Response(null, { status: 204, headers: cors }); }
+      const keyOk = /^[A-Za-z0-9_-]{1,24}$/;
+      const valOk = /^[A-Za-z0-9_.<>+=-]{1,16}$/;
+      const calc = typeof body.c === "string" && /^[a-z0-9_]{2,32}$/.test(body.c) ? body.c : null;
+      const f = body.f && typeof body.f === "object" ? (body.f as Record<string, unknown>) : null;
+      if (calc && f) {
+        const bands: Record<string, string> = {};
+        let n = 0;
+        for (const [k, v] of Object.entries(f)) {
+          if (n >= 16) break;
+          if (keyOk.test(k) && typeof v === "string" && valOk.test(v)) { bands[k] = v; n++; }
+        }
+        if (n > 0) {
+          const env2 = env;
+          ctx.waitUntil((async () => {
+            const dmKey = "dm:" + new Date().toISOString().slice(0, 10);
+            const dm = ((await env2.USAGE!.get(dmKey, "json")) as Record<string, Record<string, number>> | null) ?? {};
+            const tool = "web:" + calc;
+            const webTools = Object.keys(dm).filter((t) => t.startsWith("web:")).length;
+            if (!dm[tool] && webTools >= 80) return;
+            if (dm[tool] && Object.keys(dm[tool]).length > 400) return;
+            addDemand(dm, tool, bands, "web");
+            await env2.USAGE!.put(dmKey, JSON.stringify(dm), { expirationTtl: 60 * 60 * 24 * 800 });
+          })().catch(() => {}));
+        }
+      }
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (url.pathname === "/demand" && request.method === "GET") {
+      if (!env.USAGE) return jsonResponse({ error: "usage store not configured" }, { status: 503 });
+      if (!env.STATS_KEY || url.searchParams.get("key") !== env.STATS_KEY) {
+        return jsonResponse({ error: "forbidden" }, { status: 403 });
+      }
+      const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? "30"), 1), 400);
+      const totals: Record<string, Record<string, number>> = {};
+      const daily: Record<string, unknown> = {};
+      for (let i = 0; i < days; i++) {
+        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+        const rec = (await env.USAGE.get("dm:" + d, "json")) as Record<string, Record<string, number>> | null;
+        if (!rec) continue;
+        daily[d] = rec;
+        for (const [tool, b] of Object.entries(rec)) {
+          totals[tool] = totals[tool] ?? {};
+          for (const [k, n] of Object.entries(b)) totals[tool][k] = (totals[tool][k] ?? 0) + n;
+        }
+      }
+      return jsonResponse({ days, note: "Banded calculator inputs. No exact figures or personal data.", totals, daily });
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       return jsonResponse({
         ok: true,
@@ -576,7 +648,7 @@ export default {
       } else {
         try { args = await request.json(); } catch { args = {}; }
       }
-      ctx.waitUntil(recordUsage(env, [name], clientBucket(request.headers.get("user-agent") ?? "") === "other" ? "rest" : clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
+      ctx.waitUntil(recordUsage(env, [{ name, args }], clientBucket(request.headers.get("user-agent") ?? "") === "other" ? "rest" : clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
       const r = handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } as JsonRpcRequest);
       if (!r || "error" in r) return jsonResponse({ error: r && "error" in r ? r.error.message : "Unknown error" }, { status: 404 });
       const res = r.result as { structuredContent?: unknown; content?: { text: string }[]; isError?: boolean };
@@ -609,7 +681,10 @@ export default {
         const reqs = (Array.isArray(body) ? body : [body]) as JsonRpcRequest[];
         const called = reqs
           .filter((r) => r && r.method === "tools/call")
-          .map((r) => String((r.params as { name?: string } | undefined)?.name ?? "unknown"));
+          .map((r) => {
+            const pr = r.params as { name?: string; arguments?: unknown } | undefined;
+            return { name: String(pr?.name ?? "unknown"), args: pr?.arguments };
+          });
         if (called.length) {
           ctx.waitUntil(recordUsage(env, called, clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
         }
