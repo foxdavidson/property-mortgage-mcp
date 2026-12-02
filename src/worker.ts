@@ -14,6 +14,7 @@
  */
 
 import { demandBands, addDemand } from "./lib/demand";
+import { nextStep } from "./lib/next-step";
 import { z } from "zod";
 import {
   runStampDutyCalculator,
@@ -329,6 +330,10 @@ function handleRpc(req: JsonRpcRequest): JsonRpcResponse | null {
         }
         try {
           const result = entry.handler(params.arguments ?? {});
+          try {
+            const ns = nextStep(params.name, params.arguments ?? {});
+            if (ns && result && typeof result === "object") (result as Record<string, unknown>).next_step = ns;
+          } catch { /* next step is optional */ }
           return {
             jsonrpc: "2.0",
             id,
@@ -416,7 +421,10 @@ async function recordUsage(env: Env, calls: { name: string; args?: unknown }[], 
   const dm = ((await env.USAGE.get(dmKey, "json")) as Record<string, Record<string, number>> | null) ?? {};
   let dmChanged = false;
   for (const c of calls) {
-    const b = demandBands(c.name, c.args);
+    let res: unknown = null;
+    let failed = false;
+    try { res = toolsByName.get(c.name)!.handler(c.args ?? {}); } catch { failed = true; }
+    const b = demandBands(c.name, c.args, res, failed);
     if (b) { addDemand(dm, c.name, b, bucket); dmChanged = true; }
   }
   if (dmChanged) await env.USAGE.put(dmKey, JSON.stringify(dm), { expirationTtl: 60 * 60 * 24 * 800 });
