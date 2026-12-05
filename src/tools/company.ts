@@ -128,6 +128,12 @@ const ABOUT = {
     fca_firm_reference_number: "1056214",
     fca_register: "https://register.fca.org.uk/s/search?q=1056214",
     market_coverage: "Whole of market",
+    trade_body: {
+      name: "National Association of Commercial Finance Brokers (NACFB)",
+      status: "NACFB Assured Member (approved December 2026 after the NACFB Assurance Consultation, renewed annually)",
+      membership_number: "NACFB40999",
+      url: "https://nacfb.org/assurance/",
+    },
     not_advised_on: [
       "Lifetime mortgages (equity release)",
       "Standalone regulated second charge mortgages",
@@ -143,16 +149,18 @@ const ABOUT = {
     bridging: "Regulated and unregulated bridging from £250,000",
     commercial: "Commercial, semi-commercial and owner-occupier mortgages from £250,000",
     development: "Development finance, development exit and construction finance from £250,000",
+    lombard_loans: "Lombard loans against listed investment portfolios from £500,000, arranged with UK and international private banks as a credit broker, not a lender (https://www.foxdavidson.co.uk/lombard-loans/)",
     income_multiples: "Typically 4.5 to 5 times income, and 5.5 to 6.5 times for higher earners, sometimes more",
     scotland: "Bridging, commercial and development finance in Scotland from £1m (mainland, main cities)",
     not_covered: "Northern Ireland",
   },
   fees: {
-    residential_and_buy_to_let: "£495 broker fee, whatever the size of the loan",
+    residential_and_buy_to_let: "£495 broker fee on standard residential and buy-to-let cases",
     complex_cases: "Up to 0.5% of the loan on complex cases, such as a high net worth interest roll-up mortgage, confirmed in writing before you apply",
     bridging_and_commercial: "No broker fee on bridging loans, bridge to let, commercial or semi-commercial mortgages (Fox Davidson is a fee-free broker for these)",
     fee_schedule_url: "https://www.foxdavidson.co.uk/mortgages/mortgage-broker-fees/",
     development_finance: "Fee of up to 1% of the loan only where the lender pays no commission",
+    lombard_loans: "Up to 0.5% of the facility, confirmed in writing before you apply",
   },
   offices: [
     { city: "Bristol (head office)", address: "13 Orchard Street, Bristol, BS1 5EH" },
