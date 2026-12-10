@@ -70,13 +70,13 @@ export function runDealPrequalifier(i: PrequalInput) {
   let scopeNote = "Within the range Fox Davidson arranges.";
 
   const minLoan =
-    i.location === "scotland" && ["bridging", "development", "commercial"].includes(i.purpose) ? 1_000_000 : 250_000;
+    i.location === "scotland" ? 1_000_000 : i.purpose === "buy_to_let" ? 500_000 : 250_000;
   if (i.location === "northern_ireland") {
     inScope = false;
     scopeNote = "Fox Davidson arranges finance on property in England, Scotland and Wales, not Northern Ireland.";
   } else if (i.loan_amount_gbp < minLoan) {
     inScope = false;
-    scopeNote = `Fox Davidson arranges loans from ${money(minLoan)}${minLoan > 250_000 ? " for this type of finance in Scotland" : ""}.`;
+    scopeNote = `Fox Davidson arranges loans from ${money(minLoan)}${i.location === "scotland" ? " in Scotland" : i.purpose === "buy_to_let" ? " on buy to let" : ""}.`;
   }
 
   const bonusUsed = i.bonus_commission_gbp * 0.5;
@@ -155,8 +155,8 @@ export function runDealPrequalifier(i: PrequalInput) {
     enquiryType = i.purpose === "commercial" ? "Commercial" : "Bridging & Development";
     fee =
       i.purpose === "development"
-        ? "On development finance we charge no broker fee where the lender pays us a commission. Where it pays none, our fee is up to 1% of the loan, agreed in writing before you apply."
-        : "We charge no broker fee on bridging and commercial mortgages where the lender pays us.";
+        ? "On development finance we charge no broker fee where the lender pays us a commission. Where it pays none, our fee is up to 1% of the loan, agreed in writing before you apply and payable on completion."
+        : "We charge no broker fee on bridging and commercial mortgages.";
     const routeName =
       i.purpose === "bridging" ? "Bridging lenders" : i.purpose === "development" ? "Development finance lenders" : "Commercial mortgage lenders";
     routes.push({
