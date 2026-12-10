@@ -16,9 +16,31 @@ export interface CaseStudy {
   sector: string;
 }
 
-export const CASE_STUDIES_REVIEWED = "2026-11-22";
+export const CASE_STUDIES_REVIEWED = "2026-12-09";
 
 export const CASE_STUDIES: CaseStudy[] = [
+ {
+  "title": "RSU Income Mortgage at 85% LTV for First-Time Buyers on a £1.5m Home",
+  "url": "https://www.foxdavidson.co.uk/case-studies/rsu-income-mortgage-85-ltv-first-time-buyers/",
+  "date": "2026-12-09",
+  "location": "UK",
+  "loan": "",
+  "loan_gbp": null,
+  "ltv": "85%",
+  "product": "RSU Income Mortgage",
+  "sector": "large_hnw"
+ },
+ {
+  "title": "£721k Development Finance for Three New-Build Houses in Lanner, Cornwall",
+  "url": "https://www.foxdavidson.co.uk/case-studies/development-finance-three-new-build-houses-cornwall/",
+  "date": "2026-11-26",
+  "location": "Lanner, near Redruth, Cornwall",
+  "loan": "£721,000",
+  "loan_gbp": 721000,
+  "ltv": "70% of GDV",
+  "product": "Ground-Up Development Finance",
+  "sector": "development"
+ },
  {
   "title": "£554k PBSA Development Finance: Office to 18 Student Rooms in Farnham",
   "url": "https://www.foxdavidson.co.uk/case-studies/pbsa-development-finance-student-accommodation-farnham/",
