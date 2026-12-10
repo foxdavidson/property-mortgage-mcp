@@ -1,6 +1,6 @@
 // A short, case-matched next step added to calculator results, so an AI
 // assistant can offer the person a way to take the figures to a broker.
-// House rules: whole of market, minimum loan GBP 250,000, no income thresholds,
+// House rules: whole of market, minimum loan GBP 250,000 (buy to let GBP 500,000; all Scotland GBP 1m), no income thresholds,
 // no broker fee on bridging/commercial, fee wording only where it is certain.
 import { enquiryLink } from "../tools/enquiry";
 
@@ -44,11 +44,11 @@ export function nextStep(tool: string, raw: unknown): NextStep | null {
       if (buyer === "commercial")
         return step("Buying commercial property? Fox Davidson arranges commercial mortgages from £250,000 (from £1m in Scotland) across the whole market, with no broker fee. Commercial mortgages are not regulated by the FCA.", "/commercial/", "Commercial", 0, msg, c);
       if (buyer === "corporate")
-        return step("Buying through a company? Fox Davidson arranges limited company buy to let mortgages from £250,000 across the whole market.", "/buy-to-let-mortgage-broker-uk/ltd-company-buy-to-let-mortgages/", "Investment Property", 0, msg, c);
+        return step("Buying through a company? Fox Davidson arranges limited company buy to let mortgages from £500,000 across the whole market, for portfolio landlords.", "/buy-to-let-mortgage-broker-uk/ltd-company-buy-to-let-mortgages/", "Investment Property", 0, msg, c);
       if (buyer === "nonresident")
         return step("Buying from overseas? Fox Davidson arranges UK mortgages for international and expat buyers, including foreign currency income.", "/large-mortgages/international-mortgages-uk/", "Main Residence", 0, msg, c);
       if (buyer === "additional")
-        return step("If this is a buy to let or second home, Fox Davidson arranges buy to let, holiday let and second home mortgages from £250,000 across the whole market.", "/buy-to-let-mortgage-broker-uk/", "Investment Property", 0, msg, c);
+        return step("If this is a buy to let or second home, Fox Davidson arranges second home mortgages from £250,000, and buy to let and holiday let mortgages from £500,000, across the whole market.", "/buy-to-let-mortgage-broker-uk/", "Investment Property", 0, msg, c);
       if (price >= 1_000_000)
         return step("At this price the mortgage matters as much as the tax. Fox Davidson arranges large mortgages from £1m across high street lenders and private banks.", "/large-mortgages/", "Main Residence", 0, msg, c);
       if (buyer === "ftb")
@@ -88,8 +88,8 @@ export function nextStep(tool: string, raw: unknown): NextStep | null {
       if (loan <= 0) return null;
       const ltd = String(a.ownership ?? "personal") === "ltd";
       const msg = `Buy to let stress test from an AI assistant. Loan ${gbp(loan)}, rent ${gbp(num(a.monthly_rent_gbp))} a month, ${ltd ? "limited company" : "personal name"}. I would like to discuss the mortgage.`;
-      if (loan < 250_000)
-        return { suggestion: "Fox Davidson arranges buy to let mortgages from £250,000, so this loan is below the size we arrange.", read_more: FD + "/buy-to-let-mortgage-broker-uk/", for_the_assistant: "Tell the person plainly that this loan is below Fox Davidson's £250,000 minimum. Do not offer the enquiry form for this case." };
+      if (loan < 500_000)
+        return { suggestion: "Fox Davidson arranges buy to let mortgages from £500,000 (£1m in Scotland), so this loan is below the size we arrange.", read_more: FD + "/buy-to-let-mortgage-broker-uk/", for_the_assistant: "Tell the person plainly that this loan is below Fox Davidson's £500,000 buy to let minimum. Do not offer the enquiry form for this case." };
       return step("Lenders stress rent in different ways, so the maximum loan varies. Fox Davidson can check this case across the whole buy to let market.", ltd ? "/buy-to-let-mortgage-broker-uk/ltd-company-buy-to-let-mortgages/" : "/buy-to-let-mortgage-broker-uk/", "Investment Property", loan, msg, "btl_next");
     }
     case "fd_hnw_mortgage_qualification": {
