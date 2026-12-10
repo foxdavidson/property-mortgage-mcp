@@ -8,6 +8,8 @@ UK mortgage calculators and lender criteria data exposed as a [Model Context Pro
 
 Built by [Fox Davidson](https://www.foxdavidson.co.uk), whole of market UK mortgage brokers, authorised and regulated by the Financial Conduct Authority, FRN 1056214.
 
+Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let from £500,000 for portfolio landlords (portfolios of £1m and more, HMOs of more than six bedrooms, multi-unit freehold blocks and purpose-built student accommodation), and bridging, commercial and development finance from £250,000. All lending in Scotland starts at £1m.
+
 ## Tools
 
 | Tool | What it does |
