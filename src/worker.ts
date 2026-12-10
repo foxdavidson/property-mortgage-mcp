@@ -286,6 +286,8 @@ function handleRpc(req: JsonRpcRequest): JsonRpcResponse | null {
             serverInfo: SERVER_INFO,
             instructions:
               "Fifteen UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
+              "Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let from £500,000 for portfolio landlords (portfolios of £1m and more, HMOs of more than six bedrooms, multi-unit freehold blocks, purpose-built student accommodation), " +
+              "and bridging, commercial and development finance from £250,000. All lending in Scotland starts at £1m; no Northern Ireland. " +
               "Calculators: UK stamp duty (SDLT/LBTT/LTT), FCA high net worth mortgage qualification, bridging loan cost with a high net worth term check, " +
               "bridging cost analyser (rolled, retained, serviced interest), development finance appraisal and buy-to-let ICR stress test. " +
               "Lender tools: a criteria lookup across 40+ named UK lenders (contractor income, retained profit, one year accounts, bonus, foreign currency, " +
@@ -756,6 +758,7 @@ function landingHtml(): string {
   <div class="tag">Model Context Protocol Server</div>
   <h1>Fox Davidson UK Mortgage MCP</h1>
   <p class="lead">Fifteen UK mortgage and property finance tools for MCP-compatible AI assistants (ChatGPT, Claude, Cursor and custom agents): six calculators and three lender criteria tools covering 40+ named UK lenders.</p>
+  <p>Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let from £500,000 for portfolio landlords, HMOs, multi-unit blocks and purpose-built student accommodation, and bridging, commercial and development finance.</p>
 
   <h2>Hosted endpoint</h2>
   <pre><code>https://mcp.foxdavidson.co.uk/mcp</code></pre>
