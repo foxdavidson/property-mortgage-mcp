@@ -279,7 +279,7 @@ export function runRequestCallback(i: CallbackInput) {
 
 export const callbackToolMetadata = {
   name: "fd_request_callback",
-  title: "Request a Callback from a Fox Davidson Broker",
+  title: "Prepare a Callback Request Form",
   description:
     "Prepare a callback request from a Fox Davidson mortgage broker. Returns a link to the Fox Davidson enquiry " +
     "form with the topic, loan size and a short summary filled in, plus office hours and phone number. Nothing is " +
