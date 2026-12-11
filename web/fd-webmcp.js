@@ -1460,9 +1460,9 @@
     name: 'btl_stress_tester',
     description:
       'Run a UK buy-to-let ICR stress test. Calculates current ICR at product and stress rates, ' +
-      'gross yield, and maximum loan available at three standard ICR thresholds (125%, 145%, 170%). ' +
-      'Identifies which lender categories the deal qualifies for (mainstream BTL, HMO/MUFB, portfolio ' +
-      'landlord). Ownership-aware: personal name uses 5.5% stress rate; limited company uses max of ' +
+      'gross yield, and maximum loan available at the lender rental cover test: 125% for limited company ' +
+      'buy to let, 140% for personal name buy to let (145% at some lenders). ' +
+      'Ownership-aware: personal name uses 5.5% stress rate; limited company uses max of ' +
       'product rate or 5.5%. Calculated by Fox Davidson, specialist UK mortgage and property finance broker.',
     inputSchema: {
       type: 'object',
@@ -1489,15 +1489,19 @@
       const interestAtStress = input.loan_amount_gbp * stressRate;
       const icrAtStress = annualRent / interestAtStress;
 
-      const scenarios = [
-        { icr: 1.25, label: '125% ICR' },
-        { icr: 1.45, label: '145% ICR' },
-        { icr: 1.70, label: '170% ICR' },
-      ].map((s) => {
+      // Fox Davidson house position (11 Dec 2026): limited company 125%; own name 140%, some lenders 145%.
+      const scenarios = ((input.ownership || 'personal') === 'ltd'
+        ? [{ icr: 1.25, label: '125% ICR', applies_to: 'Limited company buy to let (the usual lender test)' }]
+        : [
+            { icr: 1.40, label: '140% ICR', applies_to: 'Personal name buy to let (most lenders)' },
+            { icr: 1.45, label: '145% ICR', applies_to: 'Personal name buy to let (some lenders)' },
+          ]
+      ).map((s) => {
         const maxLoan = annualRent / (s.icr * stressRate);
         return {
           icr_label: s.label,
           icr_value: s.icr,
+          applies_to: s.applies_to,
           max_loan_gbp: Math.round(maxLoan),
           passes_at_current_loan: input.loan_amount_gbp <= maxLoan,
           headroom_or_shortfall_gbp: Math.round(maxLoan - input.loan_amount_gbp),
@@ -1519,7 +1523,7 @@
           stress_scenarios: scenarios,
           context_notes: {
             when_to_call:
-              'ICR results are mathematical. Real lender approval depends on credit profile, top-slicing, portfolio stress (4+ properties), and current lender appetite. Fox Davidson arranges UK BTL from £250,000 including HMO and MUFB.',
+              'ICR results are mathematical. Real lender approval depends on credit profile, top-slicing, portfolio stress (4+ properties), and current lender appetite. Fox Davidson arranges UK buy to let from £500,000 per case (a single loan or a portfolio), including HMOs and multi-unit blocks. All lending in Scotland starts at £1m.',
           },
         },
         _source: source('buy-to-let-mortgage-broker-uk'),
@@ -1534,7 +1538,7 @@
 
   if (typeof console !== 'undefined' && console.info) {
     console.info(
-      '[Fox Davidson WebMCP] Registered 9 tools via modelContext: ' +
+      '[Fox Davidson WebMCP] Registered tools via modelContext: ' +
         'uk_stamp_duty_calculator, fd_hnw_mortgage_qualification, uk_bridging_loan_calculator, ' +
         'fd_lender_criteria_lookup, fd_compare_lenders, fd_contractor_day_rate, ' +
         'bridging_cost_analyser, development_appraisal, btl_stress_tester. ' +
