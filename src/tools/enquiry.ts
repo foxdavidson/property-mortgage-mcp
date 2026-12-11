@@ -138,10 +138,11 @@ export function runDealPrequalifier(i: PrequalInput) {
     if (i.monthly_rent_gbp > 0) {
       const annualRent = i.monthly_rent_gbp * 12;
       const maxAt125 = annualRent / 1.25 / 0.055;
+      const maxAt140 = annualRent / 1.4 / 0.055;
       const maxAt145 = annualRent / 1.45 / 0.055;
       notes.push(
         `On ${money(i.monthly_rent_gbp)} a month rent, rental cover at a 5.5% test rate supports about ` +
-          `${money(maxAt145)} at 145% (higher-rate taxpayers) to ${money(maxAt125)} at 125% (limited companies and basic-rate taxpayers).`
+          `${money(maxAt125)} in a limited company (125%) and ${money(maxAt145)} to ${money(maxAt140)} in personal name (140%, or 145% at some lenders).`
       );
     }
     routes.push({

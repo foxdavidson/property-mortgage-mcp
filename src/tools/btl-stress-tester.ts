@@ -2,9 +2,10 @@
  * BTL STRESS TESTER
  *
  * Calculates whether a buy-to-let deal passes lender ICR (Interest
- * Coverage Ratio) stress tests at 125%, 145% and 170% thresholds.
- * Returns current ICR, gross yield, and maximum loan available under
- * each ICR threshold given the stress rate.
+ * Coverage Ratio) stress tests. Limited company borrowers are tested at
+ * 125%; personal name borrowers at 140%, with some lenders at 145%
+ * (Fox Davidson house position, 11 Dec 2026). Returns current ICR,
+ * gross yield, and maximum loan available at each threshold.
  *
  * Ownership affects the stress rate used: personal name borrowers
  * are typically stress-tested at 5.5%; limited company borrowers
@@ -103,35 +104,34 @@ export function runBtlStressTester(
   const stressRateBasis =
     input.ownership === "ltd"
       ? `Limited company: max of product rate (${pct(input.product_rate_pct, true)}) or 5.5% notional. Applied rate ${pct(stressRatePct, true)}.`
-      : `Personal name: 5.5% notional stress rate (HMRC tax exposure means lenders apply higher cover requirement).`;
+      : `Personal name: 5.5% notional stress rate. Lenders ask for higher rental cover in personal name because the landlord pays income tax on the rent.`;
 
   const annualInterestAtStress = input.loan_amount_gbp * stressRateDecimal;
   const currentIcrAtStress = annualRent / annualInterestAtStress;
 
-  // Three standard ICR thresholds used across UK BTL lenders
-  const scenarios: { icr: number; label: string; appliesTo: string }[] = [
-    {
-      icr: 1.25,
-      label: "125% ICR",
-      appliesTo:
-        input.ownership === "ltd"
-          ? "Specialist limited company BTL lenders"
-          : "Some standard personal BTL lenders (limited use post-PRA stress rules)",
-    },
-    {
-      icr: 1.45,
-      label: "145% ICR",
-      appliesTo:
-        input.ownership === "ltd"
-          ? "Standard limited company BTL lenders"
-          : "Standard personal name BTL (most lenders)",
-    },
-    {
-      icr: 1.7,
-      label: "170% ICR",
-      appliesTo: "HMOs, MUFBs, portfolio landlords (4+ properties)",
-    },
-  ];
+  // ICR thresholds by ownership (Fox Davidson house position, 11 Dec 2026):
+  // limited company 125%; personal name 140%, some lenders 145%.
+  const scenarios: { icr: number; label: string; appliesTo: string }[] =
+    input.ownership === "ltd"
+      ? [
+          {
+            icr: 1.25,
+            label: "125% ICR",
+            appliesTo: "Limited company buy to let (the usual lender test)",
+          },
+        ]
+      : [
+          {
+            icr: 1.4,
+            label: "140% ICR",
+            appliesTo: "Personal name buy to let (most lenders)",
+          },
+          {
+            icr: 1.45,
+            label: "145% ICR",
+            appliesTo: "Personal name buy to let (some lenders)",
+          },
+        ];
 
   const stressScenarios: StressScenario[] = scenarios.map((s) => {
     // Max loan = annual rent / (ICR * stress rate)
@@ -148,28 +148,20 @@ export function runBtlStressTester(
     };
   });
 
-  // Identify the binding constraint: which is the highest ICR threshold
-  // the deal can pass?
-  const highestPassingIcr = stressScenarios
-    .filter((s) => s.passes_at_current_loan)
-    .reduce((acc, s) => (s.icr_value > acc ? s.icr_value : acc), 0);
-  const lowestFailingIcr = stressScenarios
-    .filter((s) => !s.passes_at_current_loan)
-    .reduce((acc, s) => (acc === 0 || s.icr_value < acc ? s.icr_value : acc), 0);
-
+  // Binding constraint: compare the loan with the main test for this ownership.
+  const main = stressScenarios[0];
+  const alt = stressScenarios[1];
   let bindingConstraint: string;
-  if (highestPassingIcr >= 1.7) {
-    bindingConstraint =
-      "Deal passes all three ICR thresholds including 170%. Suitable for HMO/MUFB/portfolio lenders.";
-  } else if (highestPassingIcr >= 1.45) {
-    bindingConstraint = `Deal passes up to 145% ICR. Fails 170%. Suitable for standard ${input.ownership === "ltd" ? "limited company" : "personal name"} BTL lending but not HMO/MUFB without ICR reduction.`;
-  } else if (highestPassingIcr >= 1.25) {
-    bindingConstraint =
-      "Deal only passes 125% ICR. Limited lender choice; most mainstream BTL lenders require 145%+.";
-  } else if (lowestFailingIcr > 0) {
-    bindingConstraint = `Deal fails all standard ICR thresholds at this loan size. Reduce loan to approximately ${gbp(stressScenarios[1].max_loan_gbp)} to pass 145% ICR.`;
+  if (input.ownership === "ltd") {
+    bindingConstraint = main.passes_at_current_loan
+      ? `Passes the 125% limited company test, with ${gbp(main.headroom_or_shortfall_gbp)} of headroom.`
+      : `Fails the 125% limited company test. The rent supports about ${gbp(main.max_loan_gbp)}; reduce the loan, add rent evidence, or ask about top-slicing from personal income.`;
+  } else if (alt && alt.passes_at_current_loan) {
+    bindingConstraint = "Passes at both 140% and 145%, so it fits most personal name buy to let lenders.";
+  } else if (main.passes_at_current_loan) {
+    bindingConstraint = `Passes at 140% but not 145%, so it fits most personal name lenders but not all. The 145% limit is about ${gbp(alt.max_loan_gbp)}.`;
   } else {
-    bindingConstraint = "Unable to determine ICR position from inputs.";
+    bindingConstraint = `Fails the 140% personal name test. The rent supports about ${gbp(main.max_loan_gbp)} in personal name. Buying through a limited company is tested at 125% instead, which supports more borrowing on the same rent.`;
   }
 
   const result: BtlStressResult = {
@@ -189,13 +181,13 @@ export function runBtlStressTester(
       headline: `${gbp(input.loan_amount_gbp)} loan against ${gbp(input.monthly_rent_gbp)}/mo rent (${gbp(annualRent)}/yr). Current ICR at product rate ${multiple(currentIcrAtProduct)}, at stress rate ${multiple(currentIcrAtStress)}. Gross yield ${pct(grossYield, true)}.`,
       binding_constraint: bindingConstraint,
       when_to_call:
-        "ICR results are mathematical. Real lender approval depends on credit profile, top-slicing availability, portfolio stress (for landlords with 4+ properties), and current lender appetite. Fox Davidson arranges UK BTL mortgages from £250,000 including HMO and MUFB. Call for indicative lender terms on this specific case.",
+        "ICR results are mathematical. Real lender approval depends on credit profile, top-slicing availability, portfolio stress (for landlords with 4+ properties), and current lender appetite. Fox Davidson arranges UK buy to let mortgages from £500,000 per case (a single loan or a portfolio), including HMOs, multi-unit blocks and portfolio refinances. All lending in Scotland starts at £1m. Call for indicative lender terms on this specific case.",
     },
   };
 
   return {
     result,
-    _source: attribution("calculators/bridging-loan-calculator"), // BTL doesn't have its own /calculator/ slug; use bridging hub as the closest tool home
+    _source: attribution("buy-to-let-mortgage-broker-uk"), // BTL hub carries the buy to let borrowing calculator
   };
 }
 
@@ -208,12 +200,12 @@ export const btlStressToolMetadata = {
   title: "UK Buy-to-Let Stress Tester",
   description:
     "Run a UK buy-to-let ICR stress test. Calculates current ICR at product and stress rates, gross yield, " +
-    "and maximum loan available at three standard ICR thresholds (125%, 145%, 170%). Identifies which " +
-    "lender categories the deal qualifies for (mainstream BTL, HMO/MUFB, portfolio landlord). " +
+    "and maximum loan available at the lender rental cover test: 125% for limited company buy to let, " +
+    "140% for personal name buy to let (145% at some lenders). " +
     "Ownership-aware: personal name uses 5.5% stress rate; limited company uses max of product rate or 5.5%. " +
     "Calculated by Fox Davidson, whole of market UK property finance broker. " +
     "Use when a user asks whether a BTL deal stacks, what the ICR is, what max loan their rent supports, " +
-    "or whether a property qualifies for HMO/MUFB finance.",
+    "or how much more a limited company structure could borrow on the same rent.",
   annotations: {
     readOnlyHint: true,
     destructiveHint: false,
