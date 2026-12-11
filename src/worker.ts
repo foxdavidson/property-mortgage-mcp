@@ -1,7 +1,7 @@
 /**
  * Fox Davidson Property Mortgage MCP — Cloudflare Worker entry point.
  *
- * Serves the same 3 tools as the npm package, over the Streamable HTTP
+ * Serves the same 15 tools as the npm package, over the Streamable HTTP
  * transport. Stateless JSON-RPC handler: every request is independent.
  * Tools are pure functions, so this scales horizontally across
  * Cloudflare's edge with zero coordination.
@@ -771,7 +771,7 @@ function landingHtml(): string {
     <li><code>uk_bridging_loan_calculator</code>: bridging cost (rolled-up, retained, serviced) with a high net worth term check</li>
     <li><code>bridging_cost_analyser</code>: compares rolled, retained and serviced interest</li>
     <li><code>development_appraisal</code>: profit on GDV and cost, LTC, LTGDV, viability</li>
-    <li><code>btl_stress_tester</code>: buy-to-let ICR at 125%, 145% and 170%</li>
+    <li><code>btl_stress_tester</code>: buy-to-let rental cover at 125% (limited company) and 140% to 145% (personal name)</li>
     <li><code>fd_lender_criteria_lookup</code>: how named lenders treat contractor income, retained profit, one year accounts and more</li>
     <li><code>fd_compare_lenders</code>: two to six lenders side by side</li>
     <li><code>fd_contractor_day_rate</code>: day rate to assessed income, lender by lender</li>
