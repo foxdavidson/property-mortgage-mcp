@@ -72,12 +72,12 @@ import { lendingIndexInputSchema, lendingIndexToolMetadata, runLendingIndex } fr
 
 export const SERVER_INFO = {
   name: "fd-property-mortgage",
-  version: "0.6.0",
+  version: "0.6.1",
   title: "Fox Davidson UK Mortgage Calculators",
 };
 
 /**
- * Build the MCP server with all nine Fox Davidson tools registered. Returns
+ * Build the MCP server with all fifteen Fox Davidson tools registered. Returns
  * an unconnected McpServer instance — caller is responsible for connecting a
  * transport.
  */

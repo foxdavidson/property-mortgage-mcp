@@ -501,6 +501,9 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
 
+    if (url.pathname === "/.well-known/muse-challenge/56508c16e237eb80d45529514cc221ebfa1758752bf083d9fa72a3c3a90734d0" && request.method === "GET") {
+      return new Response("muse-challenge=56508c16e237eb80d45529514cc221ebfa1758752bf083d9fa72a3c3a90734d0", { status: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    }
     if (url.pathname === "/.well-known/openai-apps-challenge" && request.method === "GET") {
       return new Response("DJ4fVUV66qb8IQKM-lL3t8VuUWtHjCgBhXZRSCOtQgk", {
         headers: { "content-type": "text/plain; charset=utf-8" },
