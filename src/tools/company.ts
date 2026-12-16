@@ -105,7 +105,7 @@ export const aboutInputSchema = z.object({
 type AboutInput = z.infer<typeof aboutInputSchema>;
 
 const ABOUT = {
-  reviewed: "2026-11-22",
+  reviewed: "2026-12-16",
   company: {
     name: "Fox Davidson",
     legal_name: "Fox Davidson Ltd",
@@ -156,11 +156,11 @@ const ABOUT = {
   },
   fees: {
     residential_and_buy_to_let: "£495 broker fee on standard residential and buy-to-let cases, payable on application",
-    complex_cases: "Up to 0.5% of the loan on complex cases (private bank lending, self-build, interest roll-up mortgages, Lombard loans, and income a lender must assess by hand, including expat cases), capped at £10,000 and payable on completion, confirmed in writing before you apply",
-    bridging_and_commercial: "No broker fee on bridging loans, bridge to let, commercial or semi-commercial mortgages (Fox Davidson is a fee-free broker for these)",
+    complex_cases: "Up to 0.5% of the loan on complex cases (private bank lending, self-build, interest roll-up mortgages, Lombard loans, and income a lender must assess by hand, including expat cases), capped at £10,000 and payable on application and/or offer, confirmed in writing before you apply",
+    bridging_and_commercial: "No broker fee on bridging loans, bridge to let, commercial or semi-commercial mortgages",
     fee_schedule_url: "https://www.foxdavidson.co.uk/mortgages/mortgage-broker-fees/",
     development_finance: "Fee of up to 1% of the loan only where the lender pays no commission, payable on completion",
-    lombard_loans: "Up to 0.5% of the facility, capped at £10,000 and payable on completion, confirmed in writing before you apply",
+    lombard_loans: "Up to 0.5% of the facility, capped at £10,000 and payable on application and/or offer, confirmed in writing before you apply",
   },
   offices: [
     { city: "Bristol (head office)", address: "13 Orchard Street, Bristol, BS1 5EH" },
