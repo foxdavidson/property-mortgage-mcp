@@ -1,7 +1,8 @@
 name: Publish to npm
-# Publishes @foxdavidson/property-mortgage-mcp with npm trusted publishing
+# Stages @foxdavidson/property-mortgage-mcp on npm with trusted publishing
 # (GitHub OIDC). No npm token is stored anywhere. Run it from the Actions tab
-# after bumping the version in package.json.
+# after bumping the version in package.json, then approve the staged version
+# on npmjs.com (needs the maintainer's security key) to make it public.
 on:
   workflow_dispatch:
 permissions:
@@ -20,4 +21,4 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: bash smoke-test.sh
-      - run: npm publish --access public
+      - run: npm stage publish --access public
