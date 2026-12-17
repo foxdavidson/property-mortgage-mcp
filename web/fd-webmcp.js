@@ -526,9 +526,9 @@
     if (t.income_pass) {
       return (
         'Meets the income test. Access to specialist residential mortgage routes that fall ' +
-        'outside standard MCOB 11.6 affordability rules. Lenders can offer income multiples in ' +
-        'the 6x to 10x range on the right profile, against the 4.5x cap that applies to standard ' +
-        'MCOB 11 lending. UK private banks lending under the FCA high net worth rules include ' + PRIVATE_BANK_LIST +
+        'outside standard MCOB 11.6 affordability rules. Some lenders publish income multiples of ' +
+        '6 or 7 times in their criteria, and higher earners typically get 5.5 to 6.5 times, ' +
+        'sometimes more. UK private banks lending under the FCA high net worth rules include ' + PRIVATE_BANK_LIST +
         '. Specialist HNW lenders include Saffron Building Society and Hodge Bank.'
       );
     }
