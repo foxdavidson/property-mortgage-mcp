@@ -96,6 +96,28 @@ export function nextStep(tool: string, raw: unknown): NextStep | null {
       const msg = "High net worth mortgage check from an AI assistant. I would like to discuss a large mortgage.";
       return step("Fox Davidson arranges high net worth and large mortgages from £1m across high street lenders and private banks. A broker can confirm how lenders will treat this income and these assets.", "/large-mortgages/high-net-worth-mortgage-broker-uk/", "Main Residence", 0, msg, "hnw_next");
     }
+    case "fd_commercial_mortgage_calculator":
+    case "fd_semi_commercial_mortgage_calculator": {
+      const semi = tool === "fd_semi_commercial_mortgage_calculator";
+      const loan = num(a.loan_amount_gbp);
+      const msg = `${semi ? "Semi-commercial" : "Commercial"} mortgage calculation from an AI assistant. I would like to discuss the borrowing.`;
+      return step(`Fox Davidson arranges ${semi ? "semi-commercial" : "commercial"} mortgages from £250,000 (from £1m in Scotland) across the whole market, with no broker fee. Lenders size these loans differently, so a broker can test this case against real lender terms. Commercial mortgages are not regulated by the FCA.`, semi ? "/calculators/semi-commercial-mortgage-calculator/" : "/calculators/commercial-mortgage-calculator/", "Commercial", loan, msg, semi ? "semi_next" : "commercial_next");
+    }
+    case "fd_self_build_mortgage_calculator": {
+      const msg = `Self-build calculation from an AI assistant. Plot ${gbp(num(a.plot_value_gbp))}, build ${gbp(num(a.build_cost_gbp))}, finished value ${gbp(num(a.finished_value_gbp))}. I would like to discuss self-build finance.`;
+      return step("Fox Davidson arranges self-build finance where the borrowing is £500,000 or more, across building societies, private banks and development lenders.", "/calculators/self-build-mortgage-calculator/", "Self-build", 0, msg, "selfbuild_next");
+    }
+    case "fd_hmo_valuation_calculator": {
+      const msg = `HMO valuation from an AI assistant. Gross rent ${gbp(num(a.annual_gross_rent_gbp))} a year. I would like to discuss HMO finance.`;
+      return step("Fox Davidson arranges finance on HMOs of more than six bedrooms from £500,000 per case, including lenders that value on the investment method.", "/calculators/hmo-valuation-calculator/", "Investment Property", 0, msg, "hmo_next");
+    }
+    case "fd_mortgage_borrowing_calculator":
+    case "fd_mortgage_repayment_calculator":
+    case "fd_investment_portfolio_mortgage_calculator": {
+      const loan = num(a.loan_amount_gbp);
+      const msg = "Mortgage calculation from an AI assistant. I would like to discuss a large mortgage.";
+      return step("Fox Davidson arranges large and high net worth mortgages from £250,000 across the whole market, including private banks. A broker can confirm what lenders will actually lend on this income.", "/large-mortgages/", "Main Residence", loan, msg, "resi_next");
+    }
     default:
       return null;
   }
