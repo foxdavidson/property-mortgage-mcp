@@ -46,11 +46,11 @@ get() {
 PASS=0; FAIL=0
 check() { if [ "$2" = "$3" ]; then PASS=$((PASS+1)); echo "    ✓ $1 = $2"; else FAIL=$((FAIL+1)); echo "    ✗ $1 EXPECTED $3 GOT $2"; fi; }
 
-echo "─── Test 0: tools/list (expect 2 tools) ───────────────────────"
+echo "─── Test 0: tools/list (expect 23 tools) ───────────────────────"
 LIST=$(run_mcp '{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
 COUNT=$(echo "$LIST" | grep -o '"name":"[a-z_]*"' | wc -l | tr -d ' ')
 echo "$LIST" | grep -o '"name":"[a-z_]*"' | sed 's/"name":"\(.*\)"/      • \1/'
-check "tool count" "$COUNT" "2"
+check "tool count" "$COUNT" "23"
 echo ""
 
 echo "─── Test 1: stamp duty — England GBP 650k additional dwelling ──"
@@ -71,7 +71,7 @@ echo ""
 
 echo "─── Test 4: HNW single — income GBP 350k (income limb) ─────────"
 R=$(run_mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"fd_hnw_mortgage_qualification","arguments":{"applicant_1":{"annual_net_income_gbp":350000}}}}')
-check "verdict" "$(get "$R" result.verdict)" "Qualifies under MCOB 3A"
+check "verdict" "$(get "$R" result.verdict)" "Meets the FCA high net worth definition"
 check "income_pass" "$(get "$R" result.applicant_1.income_pass)" "true"
 echo ""
 
@@ -88,6 +88,12 @@ check "application_type" "$(get "$R" result.application_type)" "joint"
 check "aggregate_income_pass" "$(get "$R" result.joint_household_aggregate.income_pass)" "true"
 check "verdict" "$(get "$R" result.verdict)" "Joint household aggregate qualifies (individuals do not)"
 echo ""
+
+echo ""
+echo "─── Test 7: commercial mortgage, trading business (matches website) ───"
+R=$(run_mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"fd_commercial_mortgage_calculator","arguments":{"mode":"trading_business","annual_ebitda_gbp":18493,"stress_rate_pct":7}}}')
+check "max loan C&I" "$(get "$R" result.capital_and_interest.maximum_loan_gbp)" "145362"
+check "max loan IO" "$(get "$R" result.interest_only.maximum_loan_gbp)" "176124"
 
 echo "════════════════════════════════════════════════════════════════"
 echo "  RESULTS: $PASS PASSED, $FAIL FAILED"

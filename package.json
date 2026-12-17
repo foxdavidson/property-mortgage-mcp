@@ -1,8 +1,8 @@
 {
   "name": "@foxdavidson/property-mortgage-mcp",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "mcpName": "io.github.foxdavidson/property-mortgage-mcp",
-  "description": "MCP server from Fox Davidson: UK stamp duty, FCA high net worth qualification, bridging cost, bridging cost analyser, development appraisal, buy-to-let ICR stress test, plus a lender criteria lookup, lender comparison and contractor day rate calculator across 40+ named UK lenders.",
+  "description": "MCP server from Fox Davidson: UK stamp duty, FCA high net worth qualification, bridging cost, bridging cost analyser, development appraisal, buy-to-let ICR stress test, commercial and semi-commercial mortgage, mortgage borrowing and repayment, rental yield, self-build, HMO valuation and investment-backed mortgage calculators, plus a lender criteria lookup, lender comparison and contractor day rate calculator across 40+ named UK lenders.",
   "type": "module",
   "bin": {
     "fd-mortgage-mcp": "./dist/index-stdio.js"

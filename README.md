@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![foxdavidson/property-mortgage-mcp MCP server](https://glama.ai/mcp/servers/foxdavidson/property-mortgage-mcp/badges/score.svg)](https://glama.ai/mcp/servers/foxdavidson/property-mortgage-mcp)
 
-Fifteen UK mortgage and property finance tools, with lender criteria data, exposed as a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server, so AI assistants such as ChatGPT, Claude, Cursor, Continue and any MCP-compatible client can run the same calculations Fox Davidson uses with clients.
+Twenty-three UK mortgage and property finance tools, with lender criteria data, exposed as a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server, so AI assistants such as ChatGPT, Claude, Cursor, Continue and any MCP-compatible client can run the same calculations Fox Davidson uses with clients.
 
 Built by [Fox Davidson](https://www.foxdavidson.co.uk), whole of market UK mortgage brokers, authorised and regulated by the Financial Conduct Authority, FRN 1056214.
 
@@ -20,6 +20,14 @@ Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let fr
 | `bridging_cost_analyser` | Total cost of a UK bridging loan from £250,000 across rolled-up, retained and serviced interest side by side: interest, arrangement and exit fees, total cost of borrowing and effective APR. |
 | `development_appraisal` | UK development finance viability: GDV, land, build, fees and finance cost into profit on cost and profit on GDV, LTGDV and LTC, with a viable, marginal or unviable verdict against lender thresholds. |
 | `btl_stress_tester` | Buy-to-let interest cover (ICR) stress test: 125% for limited company ownership, 140% or 145% in personal name, at the lender stress rate. Returns maximum loan, the binding constraint and pass or fail. Fox Davidson arranges buy-to-let from £500,000 per case. |
+| `fd_commercial_mortgage_calculator` | UK commercial mortgage sizing. Trading business: maximum loan from EBITDA at a 1.25x to 2.00x debt service cover ratio, capital and interest and interest only. Investment property: maximum loan from gross rent at 125%, 140% or 145% interest cover and a stress rate. Repayment: monthly cost and total interest. Commercial mortgages are not regulated by the FCA. |
+| `fd_semi_commercial_mortgage_calculator` | Semi-commercial (mixed use) maximum loan from residential plus commercial rent at 125% (limited company) or 140% (personal name), against an 8% notional or fixed rate, capped by loan to value. Shows which limit binds. |
+| `fd_mortgage_borrowing_calculator` | How much one or two applicants can borrow from salary, bonus and RSUs, by lender tier: high street 4.5x to 5x, enhanced 5.5x, professional 6x, joint high earners 6.5x, private bank 6x+. |
+| `fd_mortgage_repayment_calculator` | Monthly payment, total interest and balance owed at the end on capital and interest, interest only or part and part, including £1m+ loans, with an optional overpayment showing time and interest saved. |
+| `fd_rental_yield_calculator` | Buy-to-let gross and net yield, monthly cash flow, and whether the rent passes the lender rental cover test for a given loan. |
+| `fd_self_build_mortgage_calculator` | Self-build finance: maximum loan (lower of loan to cost and loan to finished value), land advance, stage releases in arrears or advance, peak cash needed, build interest and the likely lender route. |
+| `fd_hmo_valuation_calculator` | Large HMO investment valuation (net operating income ÷ yield) and maximum loan as the lower of loan to value and rental cover. |
+| `fd_investment_portfolio_mortgage_calculator` | How much an investment portfolio adds to mortgage borrowing: portfolio turned into income at 3% to 5% a year or 90% over the term, plus other income, at 5.5x to 6.5x. |
 | `fd_contractor_day_rate` | Converts a UK contractor day rate into the assessed annual income each named lender would actually use. UK lenders annualise over 41 to 52 weeks, so an identical contract produces a materially different assessed income depending purely on which lender is approached. Returns all 19 lenders ranked, the full spread, indicative borrowing at a typical or chosen income multiple, and eligibility flags against each lender's published minimum income or minimum day rate. |
 | `fd_deal_prequalifier` | Indicative first look at a case: in scope or not (£250,000 minimum, buy-to-let £500,000 per case, all lending in Scotland £1m), LTV, likely lender routes, how income is treated, documents to gather, and a link to the Fox Davidson enquiry form with the case summary pre-filled. Nothing is sent or stored; the person adds their own contact details. Indicative only, not advice. |
 | `fd_request_callback` | Prepares a callback request: returns a link to the Fox Davidson enquiry form with topic, loan size and a short summary pre-filled, plus office hours and phone. Nothing is sent until the person presses send. |
@@ -53,7 +61,7 @@ Claude Desktop config path:
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
-Restart the client and the fifteen tools appear in the tools picker.
+Restart the client and the twenty-three tools appear in the tools picker.
 
 ### Hosted HTTP endpoint (no install)
 
