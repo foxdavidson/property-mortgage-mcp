@@ -22,7 +22,8 @@
     "start": "node dist/index-stdio.js",
     "inspect": "npx @modelcontextprotocol/inspector node dist/index-stdio.js",
     "typecheck": "tsc --noEmit",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "build:webmcp": "tsx scripts/build-webmcp.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.4",
