@@ -696,13 +696,13 @@
   // Mirrors the live Fox Davidson bridging loan calculator at
   // /calculators/bridging-loan-calculator/. Returns the full cost of a
   // UK bridging loan across rolled-up, retained and serviced interest,
-  // plus a built-in FCA MCOB 3A high net worth check that determines
-  // whether a regulated bridge can run up to 60 months instead of the
-  // standard 12-month cap.
+  // plus a built-in FCA high net worth check that determines whether a
+  // regulated facility can run up to 60 months instead of the 24-month
+  // regulated bridging limit (FCA rules in force 17 December 2026).
 
   function maxRegulatedTerm(regulated, hnwQualifies) {
     if (!regulated) return 36; // unregulated has no MCOB term cap; 36 is a typical practical ceiling
-    return hnwQualifies ? 60 : 12;
+    return hnwQualifies ? 60 : 24; // FCA rules from 17 Dec 2026: regulated bridge up to 24 months incl. extensions
   }
 
   mc.registerTool({
@@ -711,10 +711,10 @@
       'Calculate the full cost of a UK bridging loan: total interest, arrangement and exit fees, ' +
       'valuation/legal/admin costs, gross facility, net advance, loan-to-value, total cost of ' +
       'finance and an indicative annualised cost. Supports rolled-up (compounding), retained ' +
-      '(deducted upfront) and serviced (paid monthly) interest. Also runs the FCA MCOB 3A high ' +
-      'net worth check: on a regulated bridge, an applicant with annual net income of at least ' +
-      'GBP 300,000 OR net assets of at least GBP 3,000,000 can have a term up to 60 months ' +
-      'instead of the standard 12-month cap. Calculated by Fox Davidson, specialist UK mortgage brokers.',
+      '(deducted upfront) and serviced (paid monthly) interest. Also runs the FCA high net worth ' +
+      'check: a regulated bridge can run for up to 24 months, including extensions, under FCA rules ' +
+      'from 17 December 2026, and an applicant with annual net income of at least GBP 300,000 OR ' +
+      'net assets of at least GBP 3,000,000 can have a regulated term up to 60 months. Calculated by Fox Davidson, specialist UK mortgage brokers.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -804,8 +804,8 @@
 
       var termStatus;
       if (!regulated) termStatus = 'Unregulated bridge: no MCOB term cap applies.';
-      else if (hnwQualifies) termStatus = 'Regulated, high net worth (MCOB 3A): extended term up to 60 months available.';
-      else termStatus = 'Regulated, standard: 12-month MCOB cap applies. Provide income or net assets to test for the 60-month MCOB 3A extension.';
+      else if (hnwQualifies) termStatus = 'Regulated, high net worth: lenders will write terms up to 60 months.';
+      else termStatus = 'Regulated, standard: since 17 December 2026 the FCA allows a regulated bridge to run for up to 24 months, including extensions, though each lender decides whether to offer it. Provide income or net assets to test for the 60-month high net worth route.';
 
       return {
         result: {
@@ -841,10 +841,12 @@
               'same in total; rolled-up costs more. Total cost of finance is interest plus all ' +
               'fees, excluding repayment of the principal borrowed.',
             mcob_note:
-              'A standard regulated bridge is capped at 12 months under FCA MCOB 11. The MCOB 3A ' +
-              'high net worth exemption (annual net income of at least GBP 300,000 OR net assets ' +
-              'of at least GBP 3,000,000, with main residence equity and pension included in the ' +
-              'net assets figure) lifts the cap to 60 months on a regulated bridge.',
+              'Since 17 December 2026 the FCA defines a regulated bridging loan as one of up to 24 ' +
+              'months, including any extensions (it was 12 months before); each lender decides ' +
+              'whether to offer the longer term. Past 24 months a facility runs as an ordinary ' +
+              'regulated mortgage contract, which lenders write to 60 months for borrowers meeting ' +
+              'the FCA high net worth definition (annual net income of at least GBP 300,000 OR net ' +
+              'assets of at least GBP 3,000,000, with main residence equity and pension included).',
             when_to_call:
               'A bridging loan rewards lender selection. Rates, fees, LTV limits and underwriting ' +
               'appetite vary widely, and the wrong choice on a time-critical deal can cost the ' +
@@ -1276,7 +1278,7 @@
       properties: {
         loan_amount_gbp: { type: 'number', minimum: 250000, description: 'Gross loan amount in pounds. Minimum £250,000.' },
         monthly_interest_rate_pct: { type: 'number', minimum: 0, maximum: 3, description: 'Monthly interest rate as a percentage (e.g. 0.85 for 0.85% pm). UK bridging 2026 typically 0.55%-1.25% pm.' },
-        term_months: { type: 'number', minimum: 1, maximum: 60, description: 'Loan term in months. Standard MCOB-regulated 12 months; MCOB 3A HNW exemption up to 60 months.' },
+        term_months: { type: 'number', minimum: 1, maximum: 60, description: 'Loan term in months. Regulated bridging up to 24 months including extensions (FCA rules from 17 December 2026); up to 60 months for high net worth borrowers.' },
         arrangement_fee_pct: { type: 'number', minimum: 0, maximum: 5, default: 2, description: 'Lender arrangement fee as % of loan. Typical 1%-2%.' },
         exit_fee_pct: { type: 'number', minimum: 0, maximum: 5, default: 0, description: 'Lender exit fee as % of loan. Not all lenders charge one.' },
         interest_structure: {
