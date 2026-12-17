@@ -398,6 +398,7 @@ function jsonResponse(body: unknown, init?: ResponseInit): Response {
 export interface Env {
   USAGE?: KVNamespace;
   STATS_KEY?: string;
+  BREVO_API_KEY?: string;
 }
 
 // Usage counting: one KV record per day, counts per tool and per client
@@ -590,6 +591,45 @@ export default {
         }
       }
       return new Response(null, { status: 204, headers: cors });
+    }
+
+    // Newsletter sign-up (The Fox Davidson Letter). Website forms send the email address
+    // (and first name if given) here; Brevo then sends a confirm email (double opt-in) and
+    // only adds the contact to list 4 "Website sign-ups" once they click. Nothing is stored here.
+    if (url.pathname === "/subscribe" && (request.method === "POST" || request.method === "OPTIONS")) {
+      const origin = request.headers.get("origin") ?? "";
+      const okOrigin = origin === "https://www.foxdavidson.co.uk" || origin === "https://foxdavidson.co.uk";
+      const cors = { "Access-Control-Allow-Origin": okOrigin ? origin : "https://www.foxdavidson.co.uk", "Vary": "Origin", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type" };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      const reply = (ok: boolean, status = 200, msg = "") => new Response(JSON.stringify({ ok, msg }), { status, headers: { ...cors, "Content-Type": "application/json" } });
+      if (!okOrigin) return reply(false, 403, "origin");
+      if (!env.BREVO_API_KEY) return reply(false, 503, "not configured");
+      let body: { email?: unknown; name?: unknown; src?: unknown; hp?: unknown } = {};
+      try { body = JSON.parse((await request.text()).slice(0, 1000)); } catch { return reply(false, 400, "bad body"); }
+      if (typeof body.hp === "string" && body.hp.length > 0) return reply(true); // honeypot: pretend success
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/.test(email)) return reply(false, 400, "email");
+      const name = typeof body.name === "string" ? body.name.trim().split(/\s+/)[0].replace(/[^A-Za-z\u00C0-\u017F'-]/g, "").slice(0, 40) : "";
+      const src = typeof body.src === "string" && /^[a-z0-9_-]{1,32}$/.test(body.src) ? body.src : "website";
+      // Simple daily cap against abuse
+      if (env.USAGE) {
+        const k = "sub:" + new Date().toISOString().slice(0, 10);
+        const n = parseInt((await env.USAGE.get(k)) ?? "0", 10) || 0;
+        if (n >= 300) return reply(false, 429, "busy");
+        await env.USAGE.put(k, String(n + 1), { expirationTtl: 60 * 60 * 24 * 40 });
+      }
+      const attributes: Record<string, string> = {
+        CONSENT_SOURCE: "Website sign-up (" + src + "), double opt-in",
+        CONSENT_DATE: new Date().toISOString().slice(0, 10),
+      };
+      if (name) attributes.FIRSTNAME = name;
+      const r = await fetch("https://api.brevo.com/v3/contacts/doubleOptinConfirmation", {
+        method: "POST",
+        headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email, attributes, includeListIds: [4], templateId: 3, redirectionUrl: "https://www.foxdavidson.co.uk/newsletter/?confirmed=1" }),
+      });
+      if (r.status >= 200 && r.status < 300) return reply(true);
+      return reply(false, 502, "brevo " + r.status);
     }
 
     if (url.pathname === "/demand" && request.method === "GET") {
