@@ -5,7 +5,8 @@
  * /calculators/bridging-loan-calculator/. Returns the full cost of a UK
  * bridging loan across rolled-up, retained and serviced interest, plus a
  * built-in FCA high net worth check that shows whether lenders will write
- * a regulated facility for up to 60 months rather than the usual 12.
+ * a regulated facility for up to 60 months rather than the 24-month regulated
+ * bridging limit (FCA Mortgage Rule Review, in force 17 December 2026).
  *
  * Ported verbatim from the Fox Davidson WebMCP browser tool
  * (web/fd-webmcp.js) so web, WebMCP and Anthropic MCP outputs are identical.
@@ -115,7 +116,9 @@ export type BridgingInput = z.infer<typeof bridgingInputSchema>;
 
 function maxRegulatedTerm(regulated: boolean, hnwQualifies: boolean): number {
   if (!regulated) return 36; // unregulated has no MCOB term cap; 36 is a typical practical ceiling
-  return hnwQualifies ? 60 : 12;
+  // FCA rules from 17 Dec 2026: a regulated bridging loan runs up to 24 months including
+  // extensions; past that it is an ordinary regulated mortgage, which lenders write to 60 months for HNW.
+  return hnwQualifies ? 60 : 24;
 }
 
 interface ScheduleRow {
@@ -241,8 +244,9 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
     termStatus = "Regulated, high net worth: lenders will write terms up to 60 months.";
   } else {
     termStatus =
-      "Regulated, standard: lenders typically limit the term to 12 months. Provide income or net " +
-      "assets to test for the 60-month high net worth route.";
+      "Regulated, standard: since 17 December 2026 the FCA allows a regulated bridge to run for up to " +
+      "24 months, including extensions, though each lender decides whether to offer it. Provide income " +
+      "or net assets to test for the 60-month high net worth route.";
   }
 
   const result: BridgingResult = {
@@ -278,7 +282,9 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
         "total; rolled-up costs more. Total cost of finance is interest plus all fees, excluding " +
         "repayment of the principal borrowed.",
       regulation_note:
-        "There is no FCA cap on the term of a regulated facility. Past 12 months it stops being a " +
+        "Since 17 December 2026 the FCA defines a regulated bridging loan as one of up to 24 months, " +
+        "including any extensions (it was 12 months before); lenders decide whether to offer the longer " +
+        "term. There is no FCA cap on the term of a regulated facility. Past 24 months it stops being a " +
         "bridging loan in Handbook terms and runs as a regulated mortgage contract. Lenders will write " +
         "terms up to 60 months for borrowers who meet the FCA high net worth definition (annual net " +
         "income of at least GBP 300,000 OR net assets of at least GBP 3,000,000, with main residence " +
@@ -310,8 +316,8 @@ export const bridgingToolMetadata = {
     "and an indicative annualised cost. Supports rolled-up (compounding), retained (deducted " +
     "upfront) and serviced (paid monthly) interest. Also runs the FCA high net worth check: " +
     "on a regulated bridge, lenders will write terms up to 60 months for an applicant with annual " +
-    "net income of at least GBP 300,000 OR net assets of at least GBP 3,000,000, against the usual " +
-    "12 months. Calculated by Fox Davidson, whole of market UK mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
+    "net income of at least GBP 300,000 OR net assets of at least GBP 3,000,000, against the 24 " +
+    "months (including extensions) the FCA allows on a standard regulated bridge since 17 December 2026. Calculated by Fox Davidson, whole of market UK mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
     "Use when a user asks what a bridging loan costs, about bridging interest (rolled-up, retained " +
     "or serviced), bridging LTV, regulated vs unregulated bridging, or the maximum term on a " +
     "regulated bridge.",

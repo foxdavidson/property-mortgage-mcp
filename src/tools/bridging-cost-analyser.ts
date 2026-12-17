@@ -42,7 +42,7 @@ export const bridgingCostInputSchema = z.object({
     .min(1)
     .max(60)
     .describe(
-      "Loan term in months. Regulated bridging usually runs to 12 months; lenders write up to 60 months for borrowers meeting the FCA high net worth definition. Example: 12."
+      "Loan term in months. Regulated bridging can run for up to 24 months, including extensions, under FCA rules from 17 December 2026; lenders write up to 60 months for borrowers meeting the FCA high net worth definition. Example: 12."
     ),
   arrangement_fee_pct: z
     .number()
