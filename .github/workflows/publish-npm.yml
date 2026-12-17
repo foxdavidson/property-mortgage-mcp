@@ -1,0 +1,23 @@
+name: Publish to npm
+# Publishes @foxdavidson/property-mortgage-mcp with npm trusted publishing
+# (GitHub OIDC). No npm token is stored anywhere. Run it from the Actions tab
+# after bumping the version in package.json.
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run build
+      - run: bash smoke-test.sh
+      - run: npm publish --access public
