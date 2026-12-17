@@ -1,7 +1,7 @@
 /**
  * Fox Davidson Property Mortgage MCP — Cloudflare Worker entry point.
  *
- * Serves the same 15 tools as the npm package, over the Streamable HTTP
+ * Serves the same 23 tools as the npm package, over the Streamable HTTP
  * transport. Stateless JSON-RPC handler: every request is independent.
  * Tools are pure functions, so this scales horizontally across
  * Cloudflare's edge with zero coordination.
@@ -79,6 +79,7 @@ import {
 import { MARKET_RATES } from "./data/market-rates.js";
 import { lendingIndexInputSchema, lendingIndexToolMetadata, runLendingIndex } from "./tools/lending-index.js";
 import { LENDING_INDEX } from "./data/lending-index.js";
+import { siteCalculatorTools } from "./tools/site-calculators.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Tool registry — same handlers as the stdio server, registered by name
@@ -170,6 +171,12 @@ const tools: ToolEntry[] = [
     schema: aboutInputSchema,
     handler: (input) => runAbout(aboutInputSchema.parse(input)),
   },
+  // Calculators ported from foxdavidson.co.uk/calculators/ (17 Dec 2026)
+  ...siteCalculatorTools.map((t) => ({
+    metadata: t.metadata,
+    schema: t.schema as unknown as z.ZodObject<z.ZodRawShape>,
+    handler: t.run,
+  })),
 ];
 
 const toolsByName = new Map(tools.map((t) => [t.metadata.name, t]));
@@ -267,7 +274,7 @@ const PROTOCOL_VERSION = "2025-06-18";
 const SERVER_INFO = {
   name: "fd-property-mortgage",
   title: "Fox Davidson UK Mortgage Calculators",
-  version: "0.6.0",
+  version: "0.7.0",
 };
 
 function handleRpc(req: JsonRpcRequest): JsonRpcResponse | null {
@@ -285,11 +292,13 @@ function handleRpc(req: JsonRpcRequest): JsonRpcResponse | null {
             capabilities: { tools: {} },
             serverInfo: SERVER_INFO,
             instructions:
-              "Fifteen UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
+              "Twenty-three UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
               "Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let from £500,000 for portfolio landlords (portfolios of £1m and more, HMOs of more than six bedrooms, multi-unit freehold blocks, purpose-built student accommodation), " +
               "and bridging, commercial and development finance from £250,000. All lending in Scotland starts at £1m; no Northern Ireland. " +
               "Calculators: UK stamp duty (SDLT/LBTT/LTT), FCA high net worth mortgage qualification, bridging loan cost with a high net worth term check, " +
-              "bridging cost analyser (rolled, retained, serviced interest), development finance appraisal and buy-to-let ICR stress test. " +
+              "bridging cost analyser (rolled, retained, serviced interest), development finance appraisal, buy-to-let ICR stress test, " +
+              "commercial mortgage (DSCR on EBITDA and ICR on rent), semi-commercial mortgage, mortgage borrowing by lender tier, mortgage repayment (including £1m+ loans and overpayments), " +
+              "buy-to-let rental yield, self-build mortgage, HMO valuation and investment-backed mortgage. Commercial mortgages are not regulated by the FCA. " +
               "Lender tools: a criteria lookup across 40+ named UK lenders (contractor income, retained profit, one year accounts, bonus, foreign currency, " +
               "income multiples, maximum age, private banks), a side-by-side lender comparison, and a contractor day rate calculator showing assessed income lender by lender. Also: deal prequalifier, callback request, current market rates, real case studies and the Fox Davidson Lending Index. " +
               "All tools are read-only. Every response includes a _source field crediting Fox Davidson. Figures are indicative, not advice or a lending decision.",
@@ -444,7 +453,7 @@ function serverCard() {
     $schema: "https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json",
     version: "1.0",
     protocolVersion: "2025-06-18",
-    serverInfo: { name: "io.github.foxdavidson/property-mortgage-mcp", title: "Fox Davidson UK Mortgage Calculators", version: "0.6.0" },
+    serverInfo: { name: "io.github.foxdavidson/property-mortgage-mcp", title: "Fox Davidson UK Mortgage Calculators", version: "0.7.0" },
     description:
       "UK mortgage and property finance tools from Fox Davidson, whole of market mortgage brokers authorised and regulated by the FCA (FRN 1056214).",
     iconUrl: "https://www.foxdavidson.co.uk/app/icon-512.png",
@@ -657,7 +666,7 @@ export default {
       return jsonResponse({
         ok: true,
         service: "fd-property-mortgage-mcp",
-        version: "0.6.0",
+        version: "0.7.0",
         tools: tools.map((t) => t.metadata.name),
         brand: "Fox Davidson",
         brand_url: "https://www.foxdavidson.co.uk",
@@ -675,7 +684,7 @@ export default {
       }
       return jsonResponse({
         service: "fd-property-mortgage-mcp",
-        version: "0.6.0",
+        version: "0.7.0",
         endpoint: "POST /mcp (JSON-RPC 2.0 over HTTP, Streamable HTTP transport)",
         tools: tools.map((t) => t.metadata.name),
         docs: "https://www.foxdavidson.co.uk/calculators/",
@@ -800,7 +809,7 @@ function landingHtml(): string {
 <main class="wrap">
   <div class="tag">Model Context Protocol Server</div>
   <h1>Fox Davidson UK Mortgage MCP</h1>
-  <p class="lead">Fifteen UK mortgage and property finance tools for MCP-compatible AI assistants (ChatGPT, Claude, Cursor and custom agents): six calculators and three lender criteria tools covering 40+ named UK lenders.</p>
+  <p class="lead">Twenty-three UK mortgage and property finance tools for MCP-compatible AI assistants (ChatGPT, Claude, Cursor and custom agents): fourteen calculators and three lender criteria tools covering 40+ named UK lenders.</p>
   <p>Fox Davidson specialises in large loans: high net worth mortgages, buy-to-let from £500,000 for portfolio landlords, HMOs, multi-unit blocks and purpose-built student accommodation, and bridging, commercial and development finance.</p>
 
   <h2>Hosted endpoint</h2>

@@ -1,5 +1,5 @@
 /**
- * MCP server setup. Registers the 9 Fox Davidson mortgage tools.
+ * MCP server setup. Registers the 23 Fox Davidson mortgage tools.
  *
  * This module is transport-agnostic: it creates and returns an McpServer
  * instance with all tools registered, ready to be connected to a stdio
@@ -69,15 +69,16 @@ import {
   runAbout,
 } from "./tools/company.js";
 import { lendingIndexInputSchema, lendingIndexToolMetadata, runLendingIndex } from "./tools/lending-index.js";
+import { siteCalculatorTools } from "./tools/site-calculators.js";
 
 export const SERVER_INFO = {
   name: "fd-property-mortgage",
-  version: "0.6.1",
+  version: "0.7.0",
   title: "Fox Davidson UK Mortgage Calculators",
 };
 
 /**
- * Build the MCP server with all fifteen Fox Davidson tools registered. Returns
+ * Build the MCP server with all twenty-three Fox Davidson tools registered. Returns
  * an unconnected McpServer instance — caller is responsible for connecting a
  * transport.
  */
@@ -350,6 +351,28 @@ export function buildServer(): McpServer {
       };
     }
   );
+
+  // ───────────────────────────────────────────────────────────────────
+  // Tools 16 to 23: calculators ported from foxdavidson.co.uk/calculators/
+  // ───────────────────────────────────────────────────────────────────
+  for (const t of siteCalculatorTools) {
+    server.registerTool(
+      t.metadata.name,
+      {
+        title: t.metadata.title,
+        description: t.metadata.description,
+        inputSchema: t.schema.shape,
+        annotations: { title: t.metadata.title, ...t.metadata.annotations },
+      },
+      async (input: unknown) => {
+        const response = t.run(input);
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(response, null, 2) }],
+          structuredContent: response as unknown as { [x: string]: unknown },
+        };
+      }
+    );
+  }
 
   return server;
 }
