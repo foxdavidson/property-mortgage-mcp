@@ -10,7 +10,7 @@
  * Mirrors the calculation logic of:
  *   1. Fox Davidson UK Stamp Duty Calculator
  *      https://www.foxdavidson.co.uk/calculators/stamp-duty-calculator/
- *   2. Fox Davidson HNW Mortgage Qualification Calculator (FCA MCOB 3A)
+ *   2. Fox Davidson HNW Mortgage Qualification Calculator (FCA high net worth definition)
  *      https://www.foxdavidson.co.uk/calculators/hnw-mortgage-qualification-calculator/
  *   3. Fox Davidson UK Lender Criteria reference (40+ named lenders)
  *      https://www.foxdavidson.co.uk/mortgage-lender-criteria/
@@ -346,7 +346,7 @@
   });
 
   // =================================================================
-  // TOOL 2: HNW MORTGAGE QUALIFICATION (FCA MCOB 3A test)
+  // TOOL 2: HNW MORTGAGE QUALIFICATION (FCA high net worth test)
   // =================================================================
   //
   // Mirrors the live Fox Davidson HNW Mortgage Qualification Calculator
@@ -447,7 +447,7 @@
           default: true,
           description:
             'Whether to include pension in the GBP 3m net assets calculation. UK lenders ' +
-            'applying MCOB 3A typically include pension. Set to false for the conservative view.'
+            'applying the FCA high net worth rules typically include pension. Set to false for the conservative view.'
         }
       },
       required: ['annual_net_income_gbp'],
@@ -510,17 +510,17 @@
         'contribution. Under the literal FCA reading that UK lenders apply, primary residence ' +
         'equity counts in the GBP 3m test. This is the route that solves the ' +
         'asset-rich-income-poor problem: substantial wealth in property, modest current earned ' +
-        'income, qualifying access to MCOB 3A residential lending. UK private banks lending ' +
-        'against asset position under MCOB 3A include ' + PRIVATE_BANK_LIST + '. Fox Davidson ' +
+        'income, qualifying access to high net worth residential lending. UK private banks lending ' +
+        'against asset position under the FCA high net worth rules include ' + PRIVATE_BANK_LIST + '. Fox Davidson ' +
         'arranges residential mortgages from GBP 250,000 to over GBP 25m on this route.'
       );
     }
     if (t.income_pass && t.net_assets_pass) {
       return (
-        'Meets both the income and net assets tests. Access to the full range of MCOB 3A ' +
+        'Meets both the income and net assets tests. Access to the full range of high net worth ' +
         'residential mortgage routes including UK private bank lending, specialist HNW ' +
         'lenders, and individual affordability assessment. UK private banks lending under ' +
-        'MCOB 3A include ' + PRIVATE_BANK_LIST + '.'
+        'the FCA high net worth rules include ' + PRIVATE_BANK_LIST + '.'
       );
     }
     if (t.income_pass) {
@@ -528,7 +528,7 @@
         'Meets the income test. Access to specialist residential mortgage routes that fall ' +
         'outside standard MCOB 11.6 affordability rules. Lenders can offer income multiples in ' +
         'the 6x to 10x range on the right profile, against the 4.5x cap that applies to standard ' +
-        'MCOB 11 lending. UK private banks lending under MCOB 3A include ' + PRIVATE_BANK_LIST +
+        'MCOB 11 lending. UK private banks lending under the FCA high net worth rules include ' + PRIVATE_BANK_LIST +
         '. Specialist HNW lenders include Saffron Building Society and Hodge Bank.'
       );
     }
@@ -536,11 +536,11 @@
       return (
         'Meets the net assets test. Asset-led affordability allows lenders to lend against the ' +
         'wider wealth position rather than current earned income alone. UK private banks ' +
-        'lending against asset position under MCOB 3A include ' + PRIVATE_BANK_LIST + '.'
+        'lending against asset position under the FCA high net worth rules include ' + PRIVATE_BANK_LIST + '.'
       );
     }
     return (
-      'Does not currently meet either limb of the MCOB 3A test. Standard MCOB 11.6 affordability ' +
+      'Does not currently meet either limb of the FCA high net worth test. Standard MCOB 11.6 affordability ' +
       'rules apply. May still access enhanced income multiples through high street and ' +
       'specialist lenders (5.5x to 6.5x available to high earners on GBP 60,000 to GBP 150,000 ' +
       'income through professional schemes) without needing to meet the full HNW test.'
@@ -551,7 +551,7 @@
     name: 'fd_hnw_mortgage_qualification',
     description:
       'Check whether a UK mortgage applicant qualifies as a high net worth mortgage customer ' +
-      'under FCA MCOB 3A. The test passes if annual net income is at least GBP 300,000 OR net ' +
+      'under the FCA high net worth definition. The test passes if annual net income is at least GBP 300,000 OR net ' +
       'assets are at least GBP 3,000,000. The net assets test INCLUDES primary residence equity ' +
       '(per the literal FCA glossary G2953 and UK lender practice) and INCLUDES pension by ' +
       'default. Supports single applicant or joint application. Returns verdict, per-applicant ' +
@@ -566,7 +566,7 @@
           description:
             'Optional. If provided, the tool runs the joint application test which returns ' +
             'each applicant individually plus a joint household aggregate. Most lenders apply ' +
-            'the MCOB 3A test per individual customer.'
+            'the high net worth test per individual customer.'
         })
       },
       required: ['applicant_1'],
@@ -622,13 +622,13 @@
 
         var verdict, routing;
         if (bothQualify) {
-          verdict = 'Both applicants qualify under MCOB 3A';
+          verdict = 'Both applicants meet the FCA high net worth definition';
           routing = routingForApplicant(tA);
         } else if (anyIndividualQualifies) {
-          verdict = 'Applicant ' + (t1.qualifies ? '1' : '2') + ' qualifies under MCOB 3A';
+          verdict = 'Applicant ' + (t1.qualifies ? '1' : '2') + ' meets the FCA high net worth definition';
           routing =
             routingForApplicant(t1.qualifies ? t1 : t2) +
-            " Most lenders will write the case on the qualifying applicant's MCOB 3A status, " +
+            " Most lenders will write the case on the qualifying applicant's high net worth status, " +
             'with the second applicant treated under standard MCOB 11. Some lenders apply a ' +
             'stricter joint-test requirement.';
         } else if (aggregateOnly) {
@@ -641,7 +641,7 @@
             'banks that may consider aggregate household lending include ' + PRIVATE_BANK_LIST +
             ', subject to relationship status and jointly held asset structure.';
         } else {
-          verdict = 'Neither applicant qualifies under MCOB 3A';
+          verdict = 'Neither applicant meets the FCA high net worth definition';
           routing =
             'Neither applicant meets either limb of the test individually, and the joint ' +
             'household aggregate does not meet the threshold either. Standard MCOB 11.6 ' +
@@ -654,8 +654,8 @@
         output.routing_recommendation = routing;
       } else {
         output.verdict = t1.qualifies
-          ? 'Qualifies under MCOB 3A'
-          : 'Does not currently qualify under MCOB 3A';
+          ? 'Meets the FCA high net worth definition'
+          : 'Does not currently meet the FCA high net worth definition';
         output.routing_recommendation = routingForApplicant(t1);
       }
 
@@ -663,12 +663,12 @@
         rule_summary:
           'FCA MCOB 1.2.10R defines a high net worth mortgage customer as someone with annual ' +
           'net income of at least GBP 300,000 OR net assets of at least GBP 3,000,000. The test ' +
-          'is binary on each limb. MCOB 3A applies once qualified, disapplying standard MCOB ' +
+          'is binary on each limb. Once met, the FCA high net worth rules disapply the standard MCOB ' +
           '11.6 affordability rules and allowing lenders to use bespoke affordability ' +
           'assessment.',
         primary_residence_note:
           'The literal FCA glossary G2953 text does not exclude primary residence from the ' +
-          'net assets test. UK lenders applying MCOB 3A include the customer primary residence ' +
+          'net assets test. UK lenders applying the FCA high net worth rules include the customer primary residence ' +
           'equity in the net assets calculation. The HNW INVESTOR exemption under COBS 4.7 is ' +
           'a separate FCA regime that does exclude primary residence; it does not apply to ' +
           'mortgages.',
@@ -676,7 +676,7 @@
           ? 'Pension included in the net assets test (default).'
           : 'Pension excluded from the net assets test (conservative view).',
         when_to_call:
-          'The MCOB 3A test is the regulatory gateway, not an underwriting decision. ' +
+          'The FCA high net worth test is the regulatory gateway, not an underwriting decision. ' +
           'Lender-specific HNW programmes apply additional eligibility criteria including ' +
           'residency, employment status, and source of wealth verification. Speak to Fox ' +
           'Davidson to identify which lender will write your case.'
@@ -690,7 +690,7 @@
   });
 
   // =================================================================
-  // TOOL 3: UK BRIDGING LOAN CALCULATOR (with MCOB 3A term check)
+  // TOOL 3: UK BRIDGING LOAN CALCULATOR (with high net worth term check)
   // =================================================================
   //
   // Mirrors the live Fox Davidson bridging loan calculator at
@@ -732,8 +732,8 @@
         legal_fees_gbp: { type: 'number', minimum: 0, default: 0, description: 'Lender and borrower legal fees in pounds.' },
         admin_fees_gbp: { type: 'number', minimum: 0, default: 0, description: 'Admin and other fees in pounds.' },
         regulated: { type: 'boolean', default: true, description: 'True if the bridge is secured against a property the borrower lives in or intends to live in (regulated). False for investment or commercial security (unregulated).' },
-        annual_net_income_gbp: { type: 'number', minimum: 0, default: 0, description: 'Optional. Borrower annual net income, used for the MCOB 3A high net worth term check. GBP 300,000 or more passes the income limb.' },
-        net_assets_gbp: { type: 'number', minimum: 0, default: 0, description: 'Optional. Borrower net assets including main residence equity and pension, minus all debts, used for the MCOB 3A high net worth term check. GBP 3,000,000 or more passes the net assets limb.' }
+        annual_net_income_gbp: { type: 'number', minimum: 0, default: 0, description: 'Optional. Borrower annual net income, used for the FCA high net worth term check. GBP 300,000 or more passes the income limb.' },
+        net_assets_gbp: { type: 'number', minimum: 0, default: 0, description: 'Optional. Borrower net assets including main residence equity and pension, minus all debts, used for the FCA high net worth term check. GBP 3,000,000 or more passes the net assets limb.' }
       },
       required: ['property_value_gbp'],
       additionalProperties: false
@@ -761,7 +761,7 @@
       var income = input.annual_net_income_gbp || 0;
       var assets = input.net_assets_gbp || 0;
 
-      // MCOB 3A high net worth term eligibility
+      // FCA high net worth term eligibility
       var incomePass = income >= INCOME_THRESHOLD;
       var assetsPass = assets >= ASSETS_THRESHOLD;
       var hnwQualifies = incomePass || assetsPass;
@@ -824,7 +824,7 @@
           funds_released_beyond_existing_gbp: Math.round(releaseBeyondExisting),
           indicative_annualised_cost_pct: Number(annualised.toFixed(1)),
           term_months: months,
-          mcob_3a_eligibility: {
+          high_net_worth_term_check: {
             regulated: regulated,
             income_limb_pass: incomePass,
             net_assets_limb_pass: assetsPass,
