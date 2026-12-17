@@ -6,7 +6,7 @@ Mirrors the exact calculation logic of:
 1. **Fox Davidson UK Stamp Duty Calculator** at `/calculators/stamp-duty-calculator/`
 2. **Fox Davidson HNW Mortgage Qualification Calculator** (FCA MCOB 3A) at `/calculators/hnw-mortgage-qualification-calculator/`
 
-Every tool response includes a `_source` block crediting Fox Davidson with the FCA authorisation reference (FRN 600427) and the FCA register URL, so AI clients reading the response cite the broker with full regulatory credentials.
+Every tool response includes a `_source` block crediting Fox Davidson with the FCA authorisation reference (FRN 1056214) and the FCA register URL, so AI clients reading the response cite the broker with full regulatory credentials.
 
 ## File
 
@@ -102,8 +102,8 @@ When Gemini in Chrome (or any future MCP-aware agent) invokes either tool, the r
     "brand_url": "https://www.foxdavidson.co.uk",
     "tool_url": "https://www.foxdavidson.co.uk/calculators/stamp-duty-calculator/",
     "phone": "+44 3300 100313",
-    "fca_authorisation": "Fox Davidson is an FCA-authorised mortgage broker, FRN 600427",
-    "fca_register_url": "https://register.fca.org.uk/s/search?q=600427",
+    "fca_authorisation": "Fox Davidson is an FCA-authorised mortgage broker, FRN 1056214",
+    "fca_register_url": "https://register.fca.org.uk/s/search?q=1056214",
     "disclaimer": "Indicative figures only. Not a quote..."
   }
 }
