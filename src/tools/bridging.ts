@@ -48,9 +48,19 @@ export const bridgingInputSchema = z.object({
     .enum(["rolled", "retained", "serviced"])
     .default("rolled")
     .describe(
-      "'rolled' compounds monthly and is paid at exit. 'retained' deducts the full term of " +
-        "interest from the advance upfront. 'serviced' is paid monthly. Retained and serviced " +
-        "cost the same; rolled-up costs more."
+      "'rolled' compounds monthly and is paid at exit. 'retained' holds back the full term of " +
+        "interest at the start. 'serviced' is paid monthly. For the same cash in hand, serviced " +
+        "costs least, rolled-up more, and retained most, because the retained interest itself " +
+        "carries interest for the whole term."
+    ),
+  retained_basis: z
+    .enum(["same_cash", "same_gross"])
+    .default("same_cash")
+    .describe(
+      "Only used when interest_structure is 'retained'. 'same_cash' (default) grosses the loan up " +
+        "so the borrower still receives the full net amount after the interest is retained, which " +
+        "is how lenders quote it. 'same_gross' keeps the gross loan fixed and deducts the interest " +
+        "from the advance, so the borrower receives less cash."
     ),
   term_months: z
     .number()
@@ -186,10 +196,20 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
   const hnwQualifies = incomePass || assetsPass;
   const maxTerm = maxRegulatedTerm(regulated, hnwQualifies);
 
-  const arrFee = Math.round((net * arrPct) / 100);
-  const gross = addFee ? net + arrFee : net;
+  // Retained interest on a same-cash basis: gross the loan up so the borrower still
+  // receives the cash they need once the full term's interest has been held back.
+  const retainedBasis = input.retained_basis || "same_cash";
+  let netLoan = net;
+  if (type === "retained" && retainedBasis === "same_cash") {
+    const feeFactor = addFee ? 1 + arrPct / 100 : 1;
+    const denom = 1 - feeFactor * (rate / 100) * months;
+    if (denom > 0.05) netLoan = net / denom;
+  }
+
+  const arrFee = Math.round((netLoan * arrPct) / 100);
+  const gross = addFee ? netLoan + arrFee : netLoan;
   const ltv = pv > 0 ? (gross / pv) * 100 : 0;
-  const exitBase = exitGross ? gross : net;
+  const exitBase = exitGross ? gross : netLoan;
   const exitAmt = Math.round((exitBase * exitPct) / 100);
 
   let totalInterest = 0;
@@ -230,7 +250,8 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
   const feesTotal = arrFee + exitAmt + val + legal + admin;
   const repayAtExit = Math.round((type === "rolled" ? finalBalance : gross) + exitAmt);
   const totalCost = totalInterest + feesTotal;
-  const releaseBeyondExisting = Math.max(0, additional - (type === "retained" ? retained : 0));
+  const releaseBeyondExisting =
+    type === "retained" ? Math.max(0, netLoan - existing - retained) : additional;
   const years = months / 12;
   const annualised = net > 0 && years > 0 ? (totalCost / net / years) * 100 : 0;
 
@@ -252,7 +273,7 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
   const result: BridgingResult = {
     inputs_echoed: input,
     gross_facility_gbp: Math.round(gross),
-    net_loan_gbp: Math.round(net),
+    net_loan_gbp: Math.round(netLoan),
     arrangement_fee_gbp: arrFee,
     loan_to_value_pct: Number(ltv.toFixed(1)),
     ltv_flag: ltvFlag,
@@ -277,10 +298,12 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
     month_by_month: schedule,
     context_notes: {
       method_note:
-        "Rolled-up interest compounds monthly on the gross facility. Retained and serviced " +
-        "interest are simple interest on the gross facility across the term, and cost the same in " +
-        "total; rolled-up costs more. Total cost of finance is interest plus all fees, excluding " +
-        "repayment of the principal borrowed.",
+        "Rolled-up interest compounds monthly on the gross facility (some lenders roll up daily " +
+        "without compounding, which costs the same as serviced). Serviced interest is simple " +
+        "interest paid monthly. Retained interest is the full term's simple interest held back at " +
+        "the start; on the default same-cash basis the loan is grossed up so the borrower still " +
+        "receives the full amount, so retained costs more than rolled-up for the same cash in hand. " +
+        "Total cost of finance is interest plus all fees, excluding repayment of the principal borrowed.",
       regulation_note:
         "Since 17 December 2026 the FCA defines a regulated bridging loan as one of up to 24 months, " +
         "including any extensions (it was 12 months before); lenders decide whether to offer the longer " +
@@ -314,7 +337,7 @@ export const bridgingToolMetadata = {
     "Calculate the full cost of a UK bridging loan: total interest, arrangement and exit fees, " +
     "valuation/legal/admin costs, gross facility, net advance, loan-to-value, total cost of finance " +
     "and an indicative annualised cost. Supports rolled-up (compounding), retained (deducted " +
-    "upfront) and serviced (paid monthly) interest. Also runs the FCA high net worth check: " +
+    "upfront, grossed up so the borrower receives the same cash) and serviced (paid monthly) interest. Also runs the FCA high net worth check: " +
     "on a regulated bridge, lenders will write terms up to 60 months for an applicant with annual " +
     "net income of at least GBP 300,000 OR net assets of at least GBP 3,000,000, against the 24 " +
     "months (including extensions) the FCA allows on a standard regulated bridge since 17 December 2026. Calculated by Fox Davidson, whole of market UK mortgage brokers authorised and regulated by the FCA (FRN 1056214). " +
