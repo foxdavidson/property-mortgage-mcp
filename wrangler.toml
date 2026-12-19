@@ -1,12 +1,14 @@
 # Cloudflare Workers config for Fox Davidson Property Mortgage MCP
 #
 # Live at https://mcp.foxdavidson.co.uk/mcp (custom domain below).
+# Entry is src/worker-entry.ts: adds /mcp-microsoft, then hands everything
+# else to src/worker.ts unchanged.
 # Deploys automatically: Cloudflare Workers Builds is connected to
 # github.com/foxdavidson/property-mortgage-mcp and runs
 # `npm run build` then `npx wrangler deploy` on every push to main.
 
 name = "fd-property-mortgage-mcp"
-main = "src/worker.ts"
+main = "src/worker-entry.ts"
 compatibility_date = "2026-05-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
@@ -21,3 +23,9 @@ id = "ec5a667194494b9bb17fc0d25cb9d296"
 
 [observability]
 enabled = true
+
+# Microsoft Entra app for /mcp-microsoft (public identifiers, not secrets).
+# App registration "Fox Davidson Mortgage Calculators" in the Fox Davidson tenant.
+[vars]
+ENTRA_CLIENT_ID = "088813fd-99bc-4796-9ea0-79e0d491e259"
+ENTRA_APP_ID_URI = "api://088813fd-99bc-4796-9ea0-79e0d491e259"
