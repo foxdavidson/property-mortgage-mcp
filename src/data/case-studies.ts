@@ -16,9 +16,20 @@ export interface CaseStudy {
   sector: string;
 }
 
-export const CASE_STUDIES_REVIEWED = "2026-12-09";
+export const CASE_STUDIES_REVIEWED = "2026-12-19";
 
 export const CASE_STUDIES: CaseStudy[] = [
+ {
+  "title": "£900k Regulated Re-Bridge on a Family Estate in Oxfordshire",
+  "url": "https://www.foxdavidson.co.uk/case-studies/regulated-re-bridge-oxfordshire-estate/",
+  "date": "2026-12-19",
+  "location": "Oxfordshire",
+  "loan": "£900,000",
+  "loan_gbp": 900000,
+  "ltv": "35%",
+  "product": "Regulated Re-Bridge (refinancing an unregulated bridge)",
+  "sector": "bridging"
+ },
  {
   "title": "RSU Income Mortgage at 85% LTV for First-Time Buyers on a £1.5m Home",
   "url": "https://www.foxdavidson.co.uk/case-studies/rsu-income-mortgage-85-ltv-first-time-buyers/",
