@@ -581,10 +581,10 @@ export const CASE_STUDIES: CaseStudy[] = [
   "sector": "development"
  },
  {
-  "title": "Care Home MBO Ashberry Healthcare",
-  "url": "https://www.foxdavidson.co.uk/case-studies/care-home-mbo-ashberry-healthcare/",
+  "title": "£5m Care Home Management Buyout, England and Wales",
+  "url": "https://www.foxdavidson.co.uk/case-studies/care-home-management-buyout-england-wales/",
   "date": "2026-04-22",
-  "location": "Surrey, Cheshire, Herefordshire & Carmarthenshire",
+  "location": "England and Wales",
   "loan": "£5,000,000",
   "loan_gbp": 5000000,
   "ltv": "",
