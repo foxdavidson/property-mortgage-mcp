@@ -124,8 +124,8 @@ export type BridgingInput = z.infer<typeof bridgingInputSchema>;
 // Calculation logic
 // ─────────────────────────────────────────────────────────────────────────
 
-function maxRegulatedTerm(regulated: boolean, hnwQualifies: boolean): number {
-  if (!regulated) return 36; // unregulated has no MCOB term cap; 36 is a typical practical ceiling
+function maxRegulatedTerm(regulated: boolean, hnwQualifies: boolean): number | null {
+  if (!regulated) return null; // no regulated limit on an unregulated bridge: the lender sets the term
   // FCA rules from 17 Dec 2026: a regulated bridging loan runs up to 24 months including
   // extensions; past that it is an ordinary regulated mortgage, which lenders write to 60 months for HNW.
   return hnwQualifies ? 60 : 24;
@@ -159,7 +159,8 @@ interface BridgingResult {
     income_limb_pass: boolean;
     net_assets_limb_pass: boolean;
     high_net_worth_qualifies: boolean;
-    max_regulated_term_months: number;
+    /** null on an unregulated bridge: there is no regulated limit, the lender sets the term. */
+    max_regulated_term_months: number | null;
     term_within_limit: boolean;
     status: string;
   };
@@ -292,7 +293,7 @@ export function runBridgingCalculator(input: BridgingInput): ToolResponse<Bridgi
       net_assets_limb_pass: assetsPass,
       high_net_worth_qualifies: hnwQualifies,
       max_regulated_term_months: maxTerm,
-      term_within_limit: months <= maxTerm,
+      term_within_limit: maxTerm === null || months <= maxTerm,
       status: termStatus,
     },
     month_by_month: schedule,

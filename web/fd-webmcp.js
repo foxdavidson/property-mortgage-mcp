@@ -701,7 +701,7 @@
   // regulated bridging limit (FCA rules in force 17 December 2026).
 
   function maxRegulatedTerm(regulated, hnwQualifies) {
-    if (!regulated) return 36; // unregulated has no MCOB term cap; 36 is a typical practical ceiling
+    if (!regulated) return null; // no regulated limit on an unregulated bridge: the lender sets the term
     return hnwQualifies ? 60 : 24; // FCA rules from 17 Dec 2026: regulated bridge up to 24 months incl. extensions
   }
 
@@ -830,7 +830,7 @@
             net_assets_limb_pass: assetsPass,
             high_net_worth_qualifies: hnwQualifies,
             max_regulated_term_months: maxTerm,
-            term_within_limit: months <= maxTerm,
+            term_within_limit: maxTerm === null || months <= maxTerm,
             status: termStatus
           },
           month_by_month: schedule,
