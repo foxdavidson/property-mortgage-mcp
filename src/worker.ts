@@ -13,7 +13,16 @@
  *   OPTIONS *     — CORS preflight
  */
 
-import { demandBands, addDemand } from "./lib/demand";
+import { demandBands } from "./lib/demand";
+import {
+  classifyCaller,
+  countCalls,
+  countWebsiteCalculator,
+  readDemand,
+  readUsage,
+  COUNTS_FROM,
+  type CountedCall,
+} from "./lib/usage";
 import { nextStep } from "./lib/next-step";
 import { z } from "zod";
 import {
@@ -405,48 +414,43 @@ function jsonResponse(body: unknown, init?: ResponseInit): Response {
 }
 
 export interface Env {
+  /** Usage and demand counts from 28 Dec 2026. */
+  COUNTS?: D1Database;
+  /** Older daily tallies (read only) and the newsletter sign-up cap. */
   USAGE?: KVNamespace;
   STATS_KEY?: string;
   BREVO_API_KEY?: string;
 }
 
-// Usage counting: one KV record per day, counts per tool and per client
-// bucket. No personal data, no exact arguments, no IP addresses are stored.
-// Calculator inputs are kept only as bands (see lib/demand.ts).
-function clientBucket(ua: string): string {
-  const u = ua.toLowerCase();
-  if (u.includes("openai") || u.includes("chatgpt")) return "openai";
-  if (u.includes("claude") || u.includes("anthropic")) return "claude";
-  if (u.includes("cursor")) return "cursor";
-  return "other";
+// Usage counting (see lib/usage.ts). Every real tool call is counted by type of
+// caller. Calculator inputs are kept only as bands, and only for recognised AI
+// assistants, so test traffic from bots and scripts stays out of the demand data.
+// Counting must never affect the answer a caller gets.
+async function recordUsage(env: Env, calls: { name: string; args?: unknown }[], userAgent: string): Promise<void> {
+  if (!env.COUNTS) return;
+  const caller = classifyCaller(userAgent);
+  const counted: CountedCall[] = [];
+  for (const c of calls) {
+    // Count only real tools: directory probes call made-up names.
+    const entry = toolsByName.get(c.name);
+    if (!entry) continue;
+    let bands: CountedCall["bands"] = null;
+    if (caller.group === "assistant") {
+      let res: unknown = null;
+      let failed = false;
+      try { res = entry.handler(c.args ?? {}); } catch { failed = true; }
+      bands = demandBands(c.name, c.args, res, failed);
+    }
+    counted.push({ tool: c.name, bands });
+  }
+  await countCalls(env.COUNTS, counted, caller);
 }
 
-async function recordUsage(env: Env, calls: { name: string; args?: unknown }[], bucket: string): Promise<void> {
-  // Count only real tools: directory probes call made-up names.
-  calls = calls.filter((c) => toolsByName.has(c.name));
-  if (!env.USAGE || calls.length === 0) return;
-  const names = calls.map((c) => c.name);
-  const day = new Date().toISOString().slice(0, 10);
-  const key = "d:" + day;
-  // Banded calculator inputs (demand data). No exact figures stored.
-  const dmKey = "dm:" + day;
-  const dm = ((await env.USAGE.get(dmKey, "json")) as Record<string, Record<string, number>> | null) ?? {};
-  let dmChanged = false;
-  for (const c of calls) {
-    let res: unknown = null;
-    let failed = false;
-    try { res = toolsByName.get(c.name)!.handler(c.args ?? {}); } catch { failed = true; }
-    const b = demandBands(c.name, c.args, res, failed);
-    if (b) { addDemand(dm, c.name, b, bucket); dmChanged = true; }
-  }
-  if (dmChanged) await env.USAGE.put(dmKey, JSON.stringify(dm), { expirationTtl: 60 * 60 * 24 * 800 });
-  const cur = ((await env.USAGE.get(key, "json")) as Record<string, Record<string, number>> | null) ?? {};
-  for (const n of names) {
-    cur[n] = cur[n] ?? {};
-    cur[n][bucket] = (cur[n][bucket] ?? 0) + 1;
-  }
-  await env.USAGE.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 400 });
+function logCountError(err: unknown): void {
+  console.error(JSON.stringify({ event: "count_failed", error: String(err).slice(0, 300) }));
 }
+
+const dayAgo = (i: number) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
 
 function serverCard() {
   return {
@@ -542,27 +546,42 @@ export default {
     }
 
     if (url.pathname === "/stats" && request.method === "GET") {
-      if (!env.USAGE) return jsonResponse({ error: "usage store not configured" }, { status: 503 });
+      if (!env.COUNTS) return jsonResponse({ error: "usage store not configured" }, { status: 503 });
       if (env.STATS_KEY && url.searchParams.get("key") !== env.STATS_KEY) {
         return jsonResponse({ error: "forbidden" }, { status: 403 });
       }
-      const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? "7"), 1), 90);
-      const out: Record<string, unknown> = {};
+      const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? "7") || 7, 1), 90);
+      const daily: Record<string, Record<string, Record<string, number>>> = {};
       const totals: Record<string, number> = {};
       const byClient: Record<string, number> = {};
-      for (let i = 0; i < days; i++) {
-        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+      const byGroup: Record<string, number> = {};
+      const dailyByGroup: Record<string, Record<string, number>> = {};
+      const add = (day: string, tool: string, client: string, group: string, n: number) => {
+        const t = ((daily[day] ??= {})[tool] ??= {});
+        t[client] = (t[client] ?? 0) + n;
+        totals[tool] = (totals[tool] ?? 0) + n;
+        byClient[client] = (byClient[client] ?? 0) + n;
+        byGroup[group] = (byGroup[group] ?? 0) + n;
+        const g = (dailyByGroup[day] ??= {});
+        g[group] = (g[group] ?? 0) + n;
+      };
+      for (const r of await readUsage(env.COUNTS, dayAgo(days - 1))) add(r.day, r.tool, r.client, r.grp, r.n);
+      for (let i = 0; env.USAGE && i < days; i++) {
+        const d = dayAgo(i);
+        if (d > COUNTS_FROM) continue;
         const rec = (await env.USAGE.get("d:" + d, "json")) as Record<string, Record<string, number>> | null;
-        if (!rec) continue;
-        out[d] = rec;
-        for (const [tool, b] of Object.entries(rec)) {
-          for (const [client, n] of Object.entries(b)) {
-            totals[tool] = (totals[tool] ?? 0) + n;
-            byClient[client] = (byClient[client] ?? 0) + n;
-          }
-        }
+        for (const [tool, b] of Object.entries(rec ?? {}))
+          for (const [client, n] of Object.entries(b)) add(d, tool, client, "unsorted", n);
       }
-      return jsonResponse({ days, totals, by_client: byClient, daily: out });
+      return jsonResponse({
+        days,
+        note: `Accurate from ${COUNTS_FROM}. "unsorted" is the older tally, which missed calls and did not separate bots.`,
+        totals,
+        by_group: byGroup,
+        by_client: byClient,
+        daily_by_group: dailyByGroup,
+        daily,
+      });
     }
 
     // Website calculator demand: the site sends BANDED values only (banding happens
@@ -571,7 +590,7 @@ export default {
       const origin = request.headers.get("origin") ?? "";
       const okOrigin = origin === "https://www.foxdavidson.co.uk" || origin === "https://foxdavidson.co.uk";
       const cors = { "Access-Control-Allow-Origin": okOrigin ? origin : "https://www.foxdavidson.co.uk", "Vary": "Origin" };
-      if (!okOrigin || !env.USAGE) return new Response(null, { status: 204, headers: cors });
+      if (!okOrigin || !env.COUNTS) return new Response(null, { status: 204, headers: cors });
       let body: { c?: unknown; f?: unknown } = {};
       try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch { return new Response(null, { status: 204, headers: cors }); }
       const keyOk = /^[A-Za-z0-9_-]{1,24}$/;
@@ -585,19 +604,7 @@ export default {
           if (n >= 16) break;
           if (keyOk.test(k) && typeof v === "string" && valOk.test(v)) { bands[k] = v; n++; }
         }
-        if (n > 0) {
-          const env2 = env;
-          ctx.waitUntil((async () => {
-            const dmKey = "dm:" + new Date().toISOString().slice(0, 10);
-            const dm = ((await env2.USAGE!.get(dmKey, "json")) as Record<string, Record<string, number>> | null) ?? {};
-            const tool = "web:" + calc;
-            const webTools = Object.keys(dm).filter((t) => t.startsWith("web:")).length;
-            if (!dm[tool] && webTools >= 80) return;
-            if (dm[tool] && Object.keys(dm[tool]).length > 400) return;
-            addDemand(dm, tool, bands, "web");
-            await env2.USAGE!.put(dmKey, JSON.stringify(dm), { expirationTtl: 60 * 60 * 24 * 800 });
-          })().catch(() => {}));
-        }
+        if (n > 0) ctx.waitUntil(countWebsiteCalculator(env.COUNTS, calc, bands).catch(logCountError));
       }
       return new Response(null, { status: 204, headers: cors });
     }
@@ -620,12 +627,16 @@ export default {
       if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/.test(email)) return reply(false, 400, "email");
       const name = typeof body.name === "string" ? body.name.trim().split(/\s+/)[0].replace(/[^A-Za-z\u00C0-\u017F'-]/g, "").slice(0, 40) : "";
       const src = typeof body.src === "string" && /^[a-z0-9_-]{1,32}$/.test(body.src) ? body.src : "website";
-      // Simple daily cap against abuse
+      // Simple daily cap against abuse. If the store is unavailable the sign-up still goes through.
       if (env.USAGE) {
-        const k = "sub:" + new Date().toISOString().slice(0, 10);
-        const n = parseInt((await env.USAGE.get(k)) ?? "0", 10) || 0;
-        if (n >= 300) return reply(false, 429, "busy");
-        await env.USAGE.put(k, String(n + 1), { expirationTtl: 60 * 60 * 24 * 40 });
+        try {
+          const k = "sub:" + dayAgo(0);
+          const n = parseInt((await env.USAGE.get(k)) ?? "0", 10) || 0;
+          if (n >= 300) return reply(false, 429, "busy");
+          await env.USAGE.put(k, String(n + 1), { expirationTtl: 60 * 60 * 24 * 40 });
+        } catch (err) {
+          logCountError(err);
+        }
       }
       const attributes: Record<string, string> = {
         CONSENT_SOURCE: "Website sign-up (" + src + "), double opt-in",
@@ -642,24 +653,34 @@ export default {
     }
 
     if (url.pathname === "/demand" && request.method === "GET") {
-      if (!env.USAGE) return jsonResponse({ error: "usage store not configured" }, { status: 503 });
+      if (!env.COUNTS) return jsonResponse({ error: "usage store not configured" }, { status: 503 });
       if (!env.STATS_KEY || url.searchParams.get("key") !== env.STATS_KEY) {
         return jsonResponse({ error: "forbidden" }, { status: 403 });
       }
-      const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? "30"), 1), 400);
-      const totals: Record<string, Record<string, number>> = {};
-      const daily: Record<string, unknown> = {};
-      for (let i = 0; i < days; i++) {
-        const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
-        const rec = (await env.USAGE.get("dm:" + d, "json")) as Record<string, Record<string, number>> | null;
-        if (!rec) continue;
-        daily[d] = rec;
-        for (const [tool, b] of Object.entries(rec)) {
-          totals[tool] = totals[tool] ?? {};
-          for (const [k, n] of Object.entries(b)) totals[tool][k] = (totals[tool][k] ?? 0) + n;
-        }
+      const days = Math.min(Math.max(Number(url.searchParams.get("days") ?? "30") || 30, 1), 400);
+      type Demand = Record<string, Record<string, number>>;
+      const totals: Demand = {};
+      const daily: Record<string, Demand> = {};
+      for (const r of await readDemand(env.COUNTS, dayAgo(days - 1))) {
+        const t = (totals[r.tool] ??= {});
+        t[r.band] = (t[r.band] ?? 0) + r.n;
+        ((daily[r.day] ??= {})[r.tool] ??= {})[r.band] = r.n;
       }
-      return jsonResponse({ days, note: "Banded calculator inputs. No exact figures or personal data.", totals, daily });
+      // Older tallies mix in bots and missed some calls: kept apart, not for publishing.
+      const legacy: Record<string, Demand> = {};
+      for (let i = 0; env.USAGE && i < days; i++) {
+        const d = dayAgo(i);
+        if (d > COUNTS_FROM || d < "2026-12-02") continue;
+        const rec = (await env.USAGE.get("dm:" + d, "json")) as Demand | null;
+        if (rec) legacy[d] = rec;
+      }
+      return jsonResponse({
+        days,
+        note: `Banded calculator inputs. No exact figures or personal data. "totals" and "daily" start ${COUNTS_FROM} and cover website calculators and recognised AI assistants only. "legacy_daily" includes bots and is incomplete: do not publish.`,
+        totals,
+        daily,
+        legacy_daily: legacy,
+      });
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -710,7 +731,7 @@ export default {
       } else {
         try { args = await request.json(); } catch { args = {}; }
       }
-      ctx.waitUntil(recordUsage(env, [{ name, args }], clientBucket(request.headers.get("user-agent") ?? "") === "other" ? "rest" : clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
+      ctx.waitUntil(recordUsage(env, [{ name, args }], request.headers.get("user-agent") ?? "").catch(logCountError));
       const r = handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } as JsonRpcRequest);
       if (!r || "error" in r) return jsonResponse({ error: r && "error" in r ? r.error.message : "Unknown error" }, { status: 404 });
       const res = r.result as { structuredContent?: unknown; content?: { text: string }[]; isError?: boolean };
@@ -748,7 +769,7 @@ export default {
             return { name: String(pr?.name ?? "unknown"), args: pr?.arguments };
           });
         if (called.length) {
-          ctx.waitUntil(recordUsage(env, called, clientBucket(request.headers.get("user-agent") ?? "")).catch(() => {}));
+          ctx.waitUntil(recordUsage(env, called, request.headers.get("user-agent") ?? "").catch(logCountError));
         }
       }
 

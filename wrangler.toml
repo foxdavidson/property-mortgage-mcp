@@ -17,6 +17,13 @@ workers_dev = true
 pattern = "mcp.foxdavidson.co.uk"
 custom_domain = true
 
+# Usage and demand counts (src/lib/usage.ts). Tables are created on first use.
+[[d1_databases]]
+binding = "COUNTS"
+database_name = "fd-calculator-counts"
+database_id = "ee37e00b-49aa-4cff-887f-a6593772f32c"
+
+# Older daily tallies (read only) and the newsletter sign-up cap.
 [[kv_namespaces]]
 binding = "USAGE"
 id = "ec5a667194494b9bb17fc0d25cb9d296"

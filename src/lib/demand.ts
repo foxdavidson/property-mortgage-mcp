@@ -144,23 +144,3 @@ export function demandBands(tool: string, raw: unknown, res?: unknown, failed?: 
       return null;
   }
 }
-
-// Stored per day under "dm:YYYY-MM-DD": { tool: { "dim=value": count, "_n": count, "client=x": count } }
-export function addDemand(
-  rec: Record<string, Record<string, number>>,
-  tool: string,
-  bands: Record<string, string | string[]>,
-  client: string
-): void {
-  const t = (rec[tool] = rec[tool] ?? {});
-  t._n = (t._n ?? 0) + 1;
-  t["client=" + client] = (t["client=" + client] ?? 0) + 1;
-  for (const [k, v] of Object.entries(bands)) {
-    for (const one of Array.isArray(v) ? v : [v]) {
-      const key = k + "=" + String(one).slice(0, 36);
-      // Cap the record so free-text names (lenders, places) cannot grow it without limit.
-      if (t[key] === undefined && Object.keys(t).length >= 500) continue;
-      t[key] = (t[key] ?? 0) + 1;
-    }
-  }
-}
